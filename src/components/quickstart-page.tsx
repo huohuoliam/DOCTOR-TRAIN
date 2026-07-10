@@ -562,8 +562,10 @@ export function QuickStartPage() {
       </p>
 
       {/* 4个纵向模块 */}
-      {SECTIONS.map((section) => (
-        <div key={section.id}>
+      {SECTIONS.map((section, i) => {
+        const sectionIds = ["service-rules", "qc-rules", "scheduling", "incentive"];
+        return (
+          <div key={section.id} id={sectionIds[i]}>
           {/* 编号标题 */}
           <div className="flex items-center gap-3 mb-4">
             <span
@@ -579,7 +581,8 @@ export function QuickStartPage() {
             {section.content}
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

@@ -563,7 +563,7 @@ export function QuickStartPage() {
 
       {/* 4个纵向模块 */}
       {SECTIONS.map((section, i) => {
-        const sectionIds = ["service-rules", "qc-rules", "scheduling", "incentive"];
+        const sectionIds = ["qs-service", "qs-qc", "qs-schedule", "qs-settlement"];
         return (
           <div key={section.id} id={sectionIds[i]}>
           {/* 编号标题 */}

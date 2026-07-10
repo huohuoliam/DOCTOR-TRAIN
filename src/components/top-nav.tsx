@@ -1,0 +1,99 @@
+"use client";
+
+import { useState, useEffect } from "react";
+
+type NavItem = {
+  key: string;
+  label: string;
+};
+
+const NAV_ITEMS: NavItem[] = [
+  { key: "training", label: "AI模拟训练仓" },
+  { key: "growth", label: "接单成长路径" },
+  { key: "quickstart", label: "快速入门" },
+  { key: "contact", label: "联系我们" },
+];
+
+type TopNavProps = {
+  onNavClick: (key: string) => void;
+  showBackButton?: boolean;
+  onBack?: () => void;
+};
+
+export function TopNav({ onNavClick, showBackButton, onBack }: TopNavProps) {
+  const [activeKey, setActiveKey] = useState<string>("training");
+
+  // 监听滚动，更新当前激活项
+  useEffect(() => {
+    if (showBackButton) return; // 子页面不监听
+
+    const sectionIds = ["section-training", "section-growth", "section-quickstart", "section-contact"];
+    const keyMap: Record<string, string> = {
+      "section-training": "training",
+      "section-growth": "growth",
+      "section-quickstart": "quickstart",
+      "section-contact": "contact",
+    };
+
+    const handleScroll = () => {
+      const scrollY = window.scrollY + 100;
+      let current = "training";
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el && el.offsetTop <= scrollY) {
+          current = keyMap[id];
+        }
+      }
+      setActiveKey(current);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [showBackButton]);
+
+  return (
+    <nav className="fixed top-0 left-0 right-0 z-50 h-16 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+      <div className="max-w-6xl mx-auto h-full px-6 flex items-center justify-between">
+        {/* 左侧 Logo */}
+        <div className="flex items-center gap-3">
+          {showBackButton && onBack && (
+            <button
+              onClick={onBack}
+              className="mr-2 flex items-center justify-center w-8 h-8 rounded-lg hover:bg-gray-100 transition-colors"
+              aria-label="返回"
+            >
+              <svg className="w-5 h-5 text-[#666]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+          )}
+          <div className="w-9 h-9 rounded-lg bg-[#37B092] flex items-center justify-center text-white font-bold text-sm">
+            JD
+          </div>
+          <span className="text-[#1a1a1a] font-semibold text-base">京东医生成长平台</span>
+        </div>
+
+        {/* 右侧导航 */}
+        <div className="flex items-center gap-1">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeKey === item.key && !showBackButton;
+            return (
+              <button
+                key={item.key}
+                onClick={() => onNavClick(item.key)}
+                className={`px-4 py-2 text-sm rounded-lg transition-all duration-150 ${
+                  isActive
+                    ? "bg-[#37B092] text-white font-medium"
+                    : "text-[#666] hover:text-[#333] hover:bg-gray-50"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </nav>
+  );
+}

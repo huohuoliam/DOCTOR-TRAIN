@@ -41,26 +41,40 @@ function ServiceRulesSection() {
 
   const controlRules = [
     {
-      text: "违规行为按照「质检违规严重程度」分级扣罚，分为：A1/A2/A3/B1/B2 五级",
+      text: "每次医责差评 → 下架3天，已提报班次，下架期不可报班",
       highlights: [
-        { text: "A1/A2/A3/B1/B2", color: "red" },
+        { text: "医责差评", color: "red" },
+        { text: "下架3天", color: "red" },
       ],
     },
     {
-      text: "A类（严重）违规：永久关闭京东健康医生权限",
-      highlights: [{ text: "永久关闭", color: "red" }],
-    },
-    {
-      text: "B类（一般）违规：根据情节严重程度，给予警告、限制接诊、关闭排班权限等处罚",
+      text: "30天内 差评+合规三级+服务四级+专业三四级+质控低分 累加3次 → 关闭排班权限，永不纳入",
       highlights: [
-        { text: "警告", color: "orange" },
-        { text: "限制接诊", color: "orange" },
-        { text: "关闭排班权限", color: "red" },
+        { text: "累加3次", color: "red" },
+        { text: "关闭排班权限，永不纳入", color: "red" },
       ],
     },
     {
-      text: "违规行为累计达到一定次数，将升级处罚等级，直至永久关闭权限",
-      highlights: [{ text: "升级处罚等级", color: "red" }],
+      text: "出现专业一二级/服务一二级/合规一二级 → 关闭排班权限，永不纳入",
+      highlights: [
+        { text: "专业一二级/服务一二级/合规一二级", color: "red" },
+        { text: "关闭排班权限，永不纳入", color: "red" },
+      ],
+    },
+    {
+      text: "质控评分：专业满分70分 + 服务满分30分，每日按比例抽检；评分高 → 更多排班机会；评分低 → 专业指导 + 影响排班；严重 → 关闭排班资格",
+      highlights: [
+        { text: "专业满分70分 + 服务满分30分", color: "green" },
+        { text: "更多排班机会", color: "green" },
+        { text: "关闭排班资格", color: "red" },
+      ],
+    },
+    {
+      text: "每月科室培训为成长必修课，需完成学习及考试；未完成/未通过 → 暂停排班",
+      highlights: [
+        { text: "成长必修课", color: "green" },
+        { text: "暂停排班", color: "red" },
+      ],
     },
   ];
 
@@ -132,7 +146,7 @@ function ServiceRulesSection() {
             <h3 className="text-base font-semibold text-[#1a1a1a]">服务管控规则</h3>
           </div>
           <span className="text-xs text-[#dc2626] bg-[#FFF1F0] px-2.5 py-1 rounded-full font-medium">
-            管控
+            5项规则
           </span>
         </div>
         <div className="px-5 py-2">

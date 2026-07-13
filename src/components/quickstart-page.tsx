@@ -426,19 +426,18 @@ function SchedulingSection() {
   );
 }
 
-// 模块5：激励结算
-function IncentiveSection() {
+// 模块4：排班结算规则
+function SettlementSection() {
   const wageData = [
-    { period: "白班（9:00-12:00 / 14:00-18:00）", wage: "25元/时", note: "基础时薪（5-8星有额外激励）" },
-    { period: "中班（12:00-14:00）", wage: "25元/时", note: "基础时薪（5-8星有额外激励）" },
-    { period: "晚班（18:00-22:00）", wage: "25元/时", note: "基础时薪（5-8星有额外激励）" },
-    { period: "夜间（22:00-次日9:00）", wage: "无排班", note: "仅接咨询单，无排班时薪" },
+    { period: "0:00 – 6:00", wage: "40元/时", note: "夜班高价时段" },
+    { period: "6:00 – 24:00", wage: "20元/时", note: "日间常规时段" },
   ];
 
   const deductionRules = [
-    { text: "迟到/早退：超过15分钟以上，记警告一次，该班次只结算一半排班费用", highlights: [{ text: "记警告一次", color: "red" }, { text: "只结算一半", color: "red" }] },
-    { text: "旷工（未打卡）：该班次费用全部不结算，记警告一次", highlights: [{ text: "全部不结算", color: "red" }, { text: "记警告一次", color: "red" }] },
-    { text: "双周内连续2次警告，暂停接下来3天排班", highlights: [{ text: "暂停接下来3天排班", color: "red" }] },
+    { text: "打卡迟到 → 扣除一半排班费用", highlights: [{ text: "扣除一半排班费用", color: "red" }] },
+    { text: "排班期间未接单 → 全部不结算", highlights: [{ text: "全部不结算", color: "red" }] },
+    { text: "系统排查到开诊累计长时间不足55分钟 → 全部不结算", highlights: [{ text: "全部不结算", color: "red" }] },
+    { text: "出现医责负向（差评/客诉/质控低分） → 该班次结算一半", highlights: [{ text: "结算一半", color: "red" }] },
   ];
 
   const renderHighlights = (text: string, highlights: { text: string; color: string }[]): ReactNode => {
@@ -471,11 +470,12 @@ function IncentiveSection() {
 
   return (
     <div className="space-y-5">
-      {/* 排班时薪标准 */}
+      {/* 5.1 排班时薪标准 */}
       <div className="bg-white rounded-xl border border-[#eeeeee] shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#2D9A7E]"></span>
           <h3 className="text-base font-semibold text-[#1a1a1a]">排班时薪标准</h3>
+          <span className="ml-auto text-xs text-[#2D9A7E] bg-[#E8F5F0] px-2 py-0.5 rounded-full">5.1</span>
         </div>
         <div className="p-5 pt-3">
           <table className="w-full text-sm">
@@ -499,11 +499,12 @@ function IncentiveSection() {
         </div>
       </div>
 
-      {/* 扣费规则 */}
+      {/* 5.2 扣费规则 */}
       <div className="bg-white rounded-xl border border-[#eeeeee] shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#2D9A7E]"></span>
+          <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626]"></span>
           <h3 className="text-base font-semibold text-[#1a1a1a]">扣费规则</h3>
+          <span className="ml-auto text-xs text-[#dc2626] bg-[#FFF1F0] px-2 py-0.5 rounded-full">5.2</span>
         </div>
         <div className="px-5 py-2">
           {deductionRules.map((rule, i) => (
@@ -513,7 +514,7 @@ function IncentiveSection() {
                 i !== deductionRules.length - 1 ? "border-b border-[#f5f5f5]" : ""
               }`}
             >
-              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[#E8F5F0] text-[#2D9A7E] text-xs font-semibold flex items-center justify-center">
+              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[#FFF1F0] text-[#dc2626] text-xs font-semibold flex items-center justify-center">
                 {i + 1}
               </span>
               <span>{renderHighlights(rule.text, rule.highlights)}</span>
@@ -529,7 +530,7 @@ const SECTIONS = [
   { id: 1, color: "#2D9A7E", title: "极速问诊服务规范", content: <ServiceRulesSection /> },
   { id: 2, color: "#dc2626", title: "平台质检规则", content: <QCRulesSection /> },
   { id: 3, color: "#1677ff", title: "排班值班要求", content: <SchedulingSection /> },
-  { id: 4, color: "#2D9A7E", title: "激励结算规则", content: <IncentiveSection /> },
+  { id: 4, color: "#2D9A7E", title: "排班结算规则", content: <SettlementSection /> },
 ];
 
 export function QuickStartPage() {
@@ -549,7 +550,7 @@ export function QuickStartPage() {
         <span className="text-xs text-[#999]">共4部分</span>
       </div>
       <p className="text-sm text-[#666] mb-6 ml-9">
-        极速问诊服务规范 · 平台质检规则 · 排班值班要求 · 激励结算规则
+        极速问诊服务规范 · 平台质检规则 · 排班值班要求 · 排班结算规则
       </p>
 
       {/* 4个纵向模块 */}

@@ -172,40 +172,45 @@ function ServiceRulesSection() {
 // 模块2：质检规则
 function QCRulesSection() {
   const violations = [
-    { id: 1, title: "辱骂、骚扰、态度恶劣", desc: "包含侮辱、歧视、攻击性言辞、与用户产生争执或态度冷漠等", result: "1次严重警告，3次及以上清退" },
-    { id: 2, title: "私加微信等联系方式", desc: "指引用户添加微信、QQ、电话或其他非平台联系方式", result: "直接清退" },
-    { id: 3, title: "AI/他人代答", desc: "全程或大部分由AI生成或他人代答，无自身专业判断输出", result: "1次严重警告，3次及以上清退" },
-    { id: 4, title: "涉及黄赌毒等违禁内容", desc: "传播淫秽、色情、赌博、毒品等违法违规内容", result: "直接清退" },
-    { id: 5, title: "推荐非正规渠道产品/服务", desc: "推荐非平台合作的药品、医美产品、保健品或线下机构", result: "1次严重警告，3次及以上清退" },
-    { id: 6, title: "超范围执业", desc: "超出执业范围或资质进行诊疗、开具处方或提供医疗建议", result: "1次严重警告，3次及以上清退" },
-    { id: 7, title: "首诊直接开处方", desc: "首次接诊未询问病情、未判断适应症即直接开方", result: "1次严重警告，3次及以上清退" },
-    { id: 8, title: "开具禁售或违规药品", desc: "开具国家禁售、管控类或超出平台目录的药品", result: "直接清退" },
-    { id: 9, title: "误诊、漏诊、错诊", desc: "诊断错误、遗漏重要病情或给出错误诊疗方案", result: "1次严重警告，3次及以上清退" },
-    { id: 10, title: "虚假承诺疗效", desc: "承诺治愈率、保证见效或夸大治疗效果", result: "1次严重警告，3次及以上清退" },
-    { id: 11, title: "泄露隐私/违反保密规定", desc: "泄露用户个人信息、病历资料或平台内部规则", result: "直接清退" },
-    { id: 12, title: "恶意刷单、刷量", desc: "通过技术手段或人工方式虚假接单、刷好评", result: "直接清退" },
-    { id: 13, title: "引导线下交易/绕平台", desc: "引导用户绕过平台进行私下交易或付费", result: "直接清退" },
-    { id: 14, title: "散播负面信息、诋毁平台", desc: "在用户面前或公开渠道诋毁平台、散播负面言论", result: "1次严重警告，3次及以上清退" },
-    { id: 15, title: "拒不配合平台管理", desc: "拒绝配合质检、申诉处理或违反平台管理规定", result: "1次严重警告，3次及以上清退" },
+    { id: 1, type: "私联用户", content: "引导微信/电话/线下交易", punishment: "轻度7天停单，重度永久封禁" },
+    { id: 2, type: "违规首诊", content: "无线下诊断开展诊疗、开处方药", punishment: "-" },
+    { id: 3, type: "违规处方", content: "手写处方拍照/超疗程/6岁以下无监护/麻精药品", punishment: "-" },
+    { id: 4, type: "隐私泄露", content: "患者姓名/电话/报告发至外部渠道", punishment: "-" },
+    { id: 5, type: "诊断失误", content: "遗漏急危重症/违背指南错误方案", punishment: "专业质控0分" },
+    { id: 6, type: "恶意推销", content: "隐瞒禁忌/夸大功效/强制SKU", punishment: "差评触发处罚" },
+    { id: 7, type: "辱骂/负评患者", content: "态度恶劣", punishment: "服务质控单项否决·得分清零" },
+    { id: 8, type: "非本人接诊", content: "他人代登录抢单问诊", punishment: "-" },
+    { id: 9, type: "跨执业范围", content: "如内科看皮肤科/开专科用药", punishment: "-" },
+    { id: 10, type: "私下收费", content: "引导线下就医收取私人费用", punishment: "-" },
+    { id: 11, type: "传播虚假信息", content: "谣言/虚假保健/偏方替代规范治疗", punishment: "-" },
+    { id: 12, type: "篡改SKU推荐", content: "撤回调换顺序·人为首推套利", punishment: "-" },
+    { id: 13, type: "重复推荐刷激励", content: "同天同患者多单刷激励", punishment: "风控识别倒扣+停单" },
+    { id: 14, type: "空白问诊/挂机", content: "挂机不回复/恶意结束有效单", punishment: "-" },
+    { id: 15, type: "伪造报告", content: "伪造检查报告/诊断证明协助报销", punishment: "-" },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {violations.map((v) => (
-        <div
-          key={v.id}
-          className="bg-[#FFF1F0] border border-[#FFCCC7] rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow"
-        >
-          <div className="flex items-center gap-2 mb-2">
-            <span className="w-6 h-6 rounded-md bg-[#dc2626] text-white text-xs font-bold flex items-center justify-center">
-              {v.id}
-            </span>
-            <h4 className="text-[#dc2626] font-semibold text-sm">{v.title}</h4>
-          </div>
-          <p className="text-[#666] text-xs mb-2 leading-relaxed">{v.desc}</p>
-          <p className="text-[#dc2626] text-xs font-medium">后果：{v.result}</p>
-        </div>
-      ))}
+    <div className="overflow-x-auto rounded-xl border border-[#eeeeee] shadow-sm">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="bg-[#f5f5f5] text-[#333]">
+            <th className="px-4 py-3 text-left font-semibold w-16">序号</th>
+            <th className="px-4 py-3 text-left font-semibold w-32">违规类型</th>
+            <th className="px-4 py-3 text-left font-semibold">具体内容</th>
+            <th className="px-4 py-3 text-left font-semibold w-48">处罚说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          {violations.map((v, i) => (
+            <tr key={v.id} className={`border-t border-[#eeeeee] ${i % 2 === 1 ? 'bg-white' : 'bg-[#fafafa]'}`}>
+              <td className="px-4 py-3 text-[#666]">{v.id}</td>
+              <td className="px-4 py-3 text-[#dc2626] font-semibold">{v.type}</td>
+              <td className="px-4 py-3 text-[#333] leading-relaxed">{v.content}</td>
+              <td className="px-4 py-3 text-[#dc2626] font-medium">{v.punishment}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

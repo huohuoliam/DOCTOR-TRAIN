@@ -7,60 +7,69 @@ import type { ReactNode } from "react";
 function ServiceRulesSection() {
   const basicRules = [
     {
-      text: "准确诊断：不错诊、不漏诊",
-      highlights: [{ text: "不错诊、不漏诊", color: "green" }],
-    },
-    {
-      text: "专业回复：及时响应，避免不耐烦、敷衍、生硬",
+      text: "医生接诊后必须立即回复，严禁接诊不回复，每次回复间隔时长不能超过8分钟",
       highlights: [
-        { text: "不耐烦、敷衍、生硬", color: "red" },
-        { text: "及时响应", color: "green" },
+        { text: "立即回复", color: "green" },
+        { text: "8分钟", color: "green" },
       ],
     },
     {
-      text: "信息齐全：问诊信息包括主诉、现病史、既往史、用药史等必要信息",
-      highlights: [{ text: "主诉、现病史、既往史、用药史", color: "green" }],
+      text: "回复内容必须包含2大核心：检查（患病时长、症状等）+ 建议（用药/饮食/运动/就医），不允许只回复结论不做解释",
+      highlights: [
+        { text: "检查（患病时长、症状等）+ 建议（用药/饮食/运动/就医）", color: "green" },
+      ],
     },
     {
-      text: "诊断明确：给出明确的诊断结论及依据，不模棱两可",
-      highlights: [{ text: "诊断结论及依据", color: "green" }],
+      text: "全程必须使用敬语尊称，严禁出现语气生硬、态度恶劣、讥讽、推卸责任等情况",
+      highlights: [{ text: "语气生硬、态度恶劣、讥讽、推卸责任", color: "red" }],
     },
     {
-      text: "方案完整：包含用药建议、生活指导、就医建议等完整方案",
-      highlights: [{ text: "用药建议、生活指导、就医建议", color: "green" }],
+      text: "回答内容需要符合专业，不允许夸大病情，制造焦虑，引导过度检查或过度治疗",
+      highlights: [
+        { text: "夸大病情", color: "red" },
+        { text: "制造焦虑", color: "red" },
+        { text: "引导过度检查或过度治疗", color: "red" },
+      ],
     },
     {
-      text: "隐私保护：严格保护用户隐私，不泄露任何个人信息",
-      highlights: [{ text: "严格保护", color: "green" }],
+      text: "严禁使用「最好/最专业/第一」等绝对化用语，严禁发布虚假信息、夸张描述的内容",
+      highlights: [
+        { text: "最好/最专业/第一", color: "red" },
+        { text: "绝对化用语", color: "red" },
+      ],
     },
     {
-      text: "合规用语：使用规范医学用语，不得出现违规宣传用语",
-      highlights: [{ text: "违规宣传用语", color: "red" }],
+      text: "严禁辱骂、人身攻击或向患者倾诉私人问题",
+      highlights: [{ text: "辱骂、人身攻击", color: "red" }],
+    },
+    {
+      text: "必须根据用户诉求给出解决方案，不能仅抛出问题不做解答",
+      highlights: [{ text: "给出解决方案", color: "green" }],
     },
   ];
 
   const controlRules = [
     {
-      text: "首次违规：警告并下架3天",
+      text: "违规行为按照「质检违规严重程度」分级扣罚，分为：A1/A2/A3/B1/B2 五级",
       highlights: [
-        { text: "下架3天", color: "red" },
+        { text: "A1/A2/A3/B1/B2", color: "red" },
+      ],
+    },
+    {
+      text: "A类（严重）违规：永久关闭京东健康医生权限",
+      highlights: [{ text: "永久关闭", color: "red" }],
+    },
+    {
+      text: "B类（一般）违规：根据情节严重程度，给予警告、限制接诊、关闭排班权限等处罚",
+      highlights: [
         { text: "警告", color: "orange" },
+        { text: "限制接诊", color: "orange" },
+        { text: "关闭排班权限", color: "red" },
       ],
     },
     {
-      text: "二次违规：下架7天并重新考核",
-      highlights: [
-        { text: "下架7天", color: "red" },
-        { text: "重新考核", color: "orange" },
-      ],
-    },
-    {
-      text: "三次违规：关闭排班权限，永不纳入",
-      highlights: [{ text: "关闭排班权限，永不纳入", color: "red" }],
-    },
-    {
-      text: "严重违规（如误诊致严重后果）：直接清退并追究责任",
-      highlights: [{ text: "直接清退并追究责任", color: "red" }],
+      text: "违规行为累计达到一定次数，将升级处罚等级，直至永久关闭权限",
+      highlights: [{ text: "升级处罚等级", color: "red" }],
     },
   ];
 
@@ -158,21 +167,21 @@ function ServiceRulesSection() {
 // 模块2：质检规则
 function QCRulesSection() {
   const violations = [
-    { id: 1, title: "私联用户", desc: "引导微信/电话/线下交易", result: "轻度7天停单，重度永久封禁" },
-    { id: 2, title: "违规首诊", desc: "首诊未按规范流程进行", result: "警告 + 扣罚50元" },
-    { id: 3, title: "回复质量差", desc: "回复敷衍、字数过少、模板化", result: "警告 + 扣罚30元" },
-    { id: 4, title: "超范围执业", desc: "超出执业范围开具处方或建议", result: "停单7天 + 扣罚200元" },
-    { id: 5, title: "误诊漏诊", desc: "诊断错误或遗漏重要疾病", result: "停单30天 + 重新考核" },
-    { id: 6, title: "隐私泄露", desc: "泄露患者隐私信息", result: "永久封禁 + 追究责任" },
-    { id: 7, title: "态度恶劣", desc: "言语不当、态度生硬、不耐烦", result: "警告 + 扣罚50元" },
-    { id: 8, title: "违规宣传", desc: "推荐药品/保健品/机构", result: "扣罚100元 + 停单3天" },
-    { id: 9, title: "回复超时", desc: "首次回复超过5分钟", result: "警告 + 扣罚20元" },
-    { id: 10, title: "未跟进", desc: "问诊结束前未主动跟进", result: "警告 + 扣罚30元" },
-    { id: 11, title: "处方错误", desc: "开错药品、剂量或用法", result: "停单7天 + 扣罚100元" },
-    { id: 12, title: "虚假报告", desc: "伪造病历或检查报告", result: "永久封禁" },
-    { id: 13, title: "推诿患者", desc: "无故拒绝接诊或推诿", result: "警告 + 扣罚50元" },
-    { id: 14, title: "信息不全", desc: "问诊信息采集不完整", result: "警告 + 扣罚20元" },
-    { id: 15, title: "反复投诉", desc: "月度投诉≥3次", result: "停单15天 + 重新培训" },
+    { id: 1, title: "辱骂、骚扰、态度恶劣", desc: "包含侮辱、歧视、攻击性言辞、与用户产生争执或态度冷漠等", result: "1次严重警告，3次及以上清退" },
+    { id: 2, title: "私加微信等联系方式", desc: "指引用户添加微信、QQ、电话或其他非平台联系方式", result: "直接清退" },
+    { id: 3, title: "AI/他人代答", desc: "全程或大部分由AI生成或他人代答，无自身专业判断输出", result: "1次严重警告，3次及以上清退" },
+    { id: 4, title: "涉及黄赌毒等违禁内容", desc: "传播淫秽、色情、赌博、毒品等违法违规内容", result: "直接清退" },
+    { id: 5, title: "推荐非正规渠道产品/服务", desc: "推荐非平台合作的药品、医美产品、保健品或线下机构", result: "1次严重警告，3次及以上清退" },
+    { id: 6, title: "超范围执业", desc: "超出执业范围或资质进行诊疗、开具处方或提供医疗建议", result: "1次严重警告，3次及以上清退" },
+    { id: 7, title: "首诊直接开处方", desc: "首次接诊未询问病情、未判断适应症即直接开方", result: "1次严重警告，3次及以上清退" },
+    { id: 8, title: "开具禁售或违规药品", desc: "开具国家禁售、管控类或超出平台目录的药品", result: "直接清退" },
+    { id: 9, title: "误诊、漏诊、错诊", desc: "诊断错误、遗漏重要病情或给出错误诊疗方案", result: "1次严重警告，3次及以上清退" },
+    { id: 10, title: "虚假承诺疗效", desc: "承诺治愈率、保证见效或夸大治疗效果", result: "1次严重警告，3次及以上清退" },
+    { id: 11, title: "泄露隐私/违反保密规定", desc: "泄露用户个人信息、病历资料或平台内部规则", result: "直接清退" },
+    { id: 12, title: "恶意刷单、刷量", desc: "通过技术手段或人工方式虚假接单、刷好评", result: "直接清退" },
+    { id: 13, title: "引导线下交易/绕平台", desc: "引导用户绕过平台进行私下交易或付费", result: "直接清退" },
+    { id: 14, title: "散播负面信息、诋毁平台", desc: "在用户面前或公开渠道诋毁平台、散播负面言论", result: "1次严重警告，3次及以上清退" },
+    { id: 15, title: "拒不配合平台管理", desc: "拒绝配合质检、申诉处理或违反平台管理规定", result: "1次严重警告，3次及以上清退" },
   ];
 
   return (
@@ -199,18 +208,15 @@ function QCRulesSection() {
 // 模块3：排班值班要求
 function SchedulingSection() {
   const shiftRules = [
-    { text: "每周需提报至少3个班次", highlights: [{ text: "至少3个班次", color: "blue" }] },
-    { text: "提报时间：每周日18点前提交下周班次", highlights: [{ text: "每周日18点前", color: "red" }] },
-    { text: "每次可提报1-4个班次，不超过4个", highlights: [{ text: "不超过4个", color: "blue" }] },
-    { text: "班次一旦确认不得随意更改", highlights: [{ text: "不得随意更改", color: "red" }] },
-    { text: "班次开始前30分钟内&开始后，无法取消", highlights: [{ text: "开始前30分钟内&开始后", color: "red" }] },
+    { text: "每日需固定值班时段(7:30-22:00)，至少值班8小时", highlights: [{ text: "至少值班8小时", color: "green" }] },
+    { text: "值班时段保持工作状态，及时响应患者诉求，响应时长不超过6分钟", highlights: [{ text: "不超过6分钟", color: "red" }] },
+    { text: "月度值班时长与服务质量挂钩，影响排班优先级", highlights: [{ text: "影响排班优先级", color: "red" }] },
   ];
 
   const clockInRules = [
-    { text: "需在班次开始前5分钟内打卡", highlights: [{ text: "开始前5分钟内", color: "green" }] },
-    { text: "未打卡 → 记为旷工，不结算排班时薪", highlights: [{ text: "记为旷工，不结算排班时薪", color: "red" }] },
-    { text: "迟到10分钟内：警告一次", highlights: [{ text: "警告一次", color: "orange" }] },
-    { text: "迟到超过30分钟：扣除一半排班费用", highlights: [{ text: "扣除一半排班费用", color: "red" }] },
+    { text: "医生需按排班时间准时上线，迟到超过30分钟记为旷工", highlights: [{ text: "迟到超过30分钟记为旷工", color: "red" }] },
+    { text: "旷工一次扣除当日排班时薪的50%，累计3次取消当月排班资格", highlights: [{ text: "取消当月排班资格", color: "red" }] },
+    { text: "排班与实际工作数据实时同步，确保信息准确", highlights: [{ text: "实时同步", color: "green" }] },
   ];
 
   const durationRules = [
@@ -258,7 +264,7 @@ function SchedulingSection() {
       <div className="bg-white rounded-xl border border-[#eeeeee] shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#1677ff]"></span>
-          <h3 className="text-base font-semibold text-[#1a1a1a]">提报班次</h3>
+          <h3 className="text-base font-semibold text-[#1a1a1a]">值班时长</h3>
         </div>
         <div className="px-5 py-2">
           {shiftRules.map((rule, i) => (
@@ -342,37 +348,37 @@ function SchedulingSection() {
 // 模块5：激励结算
 function IncentiveSection() {
   const incentiveRules = [
-    { text: "用户满意度 Top 30% 的医生，享受额外激励奖金", highlights: [{ text: "Top 30%", color: "green" }] },
-    { text: "解决方案率达标者，优先获得优质流量推荐", highlights: [{ text: "优质流量推荐", color: "green" }] },
-    { text: "非排班时段接单贡献：额外班次奖励", highlights: [{ text: "额外班次奖励", color: "green" }] },
-    { text: "每月17号结算上月薪酬，遇节假日顺延", highlights: [{ text: "每月17号", color: "green" }] },
+    { text: "星级激励 五星及以上医生可获得额外激励奖励： 5-6星额外+1元/小时，7-8星额外+2元/小时", highlights: [{ text: "5-6星额外+1元/小时", color: "green" }, { text: "7-8星额外+2元/小时", color: "green" }] },
+    { text: "每月表现优异医生（高接诊量、高解决率），优先获得额外排班机会", highlights: [{ text: "优先获得额外排班机会", color: "green" }] },
+    { text: "排班时段：每日7:00-22:00，分为白班、中班、晚班，每个班次3小时", highlights: [{ text: "7:00-22:00", color: "green" }, { text: "每个班次3小时", color: "green" }] },
+    { text: "排班时长固定3小时，不可更改；每日不可超过4个排班", highlights: [{ text: "每日不可超过4个排班", color: "red" }] },
   ];
 
   const bonusItems = [
-    "用户好评率≥95%",
-    "月接诊量Top 10%",
-    "解决方案率达标",
-    "非排班时段积极接单",
+    "五星及以上医生额外时薪激励",
+    "月接诊量排名靠前",
+    "高解决率、高满意度",
+    "积极参与额外排班",
   ];
 
   const penaltyItems = [
-    "用户满意度低于80%",
-    "月度投诉≥3次",
-    "质检不合格",
-    "排班迟到/旷工",
+    "用户投诉成立",
+    "质检违规扣分",
+    "排班迟到/旷工/早退",
+    "月度总工时不足40小时",
   ];
 
   const wageData = [
-    { period: "白班（9:00-18:00）", wage: "40元/时", note: "高峰时段" },
-    { period: "晚班（18:00-22:00）", wage: "40元/时", note: "高峰时段" },
-    { period: "夜班（22:00-次日9:00）", wage: "20元/时", note: "非高峰时段" },
+    { period: "白班（9:00-12:00 / 14:00-18:00）", wage: "25元/时", note: "基础时薪（5-8星有额外激励）" },
+    { period: "中班（12:00-14:00）", wage: "25元/时", note: "基础时薪（5-8星有额外激励）" },
+    { period: "晚班（18:00-22:00）", wage: "25元/时", note: "基础时薪（5-8星有额外激励）" },
+    { period: "夜间（22:00-次日9:00）", wage: "无排班", note: "仅接咨询单，无排班时薪" },
   ];
 
   const deductionRules = [
-    { text: "迟到超过30分钟：扣除一半排班费用", highlights: [{ text: "一半排班费用", color: "red" }] },
-    { text: "旷工（未打卡/未开诊）：全部不结算", highlights: [{ text: "全部不结算", color: "red" }] },
-    { text: "早退（提前结束排班）：结算一半", highlights: [{ text: "结算一半", color: "red" }] },
-    { text: "质检违规：按违规等级扣罚", highlights: [{ text: "按违规等级扣罚", color: "red" }] },
+    { text: "迟到/早退：超过15分钟以上，记警告一次，该班次只结算一半排班费用", highlights: [{ text: "记警告一次", color: "red" }, { text: "只结算一半", color: "red" }] },
+    { text: "旷工（未打卡）：该班次费用全部不结算，记警告一次", highlights: [{ text: "全部不结算", color: "red" }, { text: "记警告一次", color: "red" }] },
+    { text: "双周内连续2次警告，暂停接下来3天排班", highlights: [{ text: "暂停接下来3天排班", color: "red" }] },
   ];
 
   const renderHighlights = (text: string, highlights: { text: string; color: string }[]): ReactNode => {

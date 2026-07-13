@@ -7,44 +7,35 @@ import type { ReactNode } from "react";
 function ServiceRulesSection() {
   const basicRules = [
     {
-      text: "医生接诊后必须立即回复，严禁接诊不回复，每次回复间隔时长不能超过8分钟",
+      text: "2分钟内回复：确保沟通及时性，避免患者等待过长",
+      highlights: [{ text: "2分钟内回复", color: "green" }],
+    },
+    {
+      text: "全面采集病史：细致询问现病史、既往史、当前病症，全面覆盖关键环节",
+      highlights: [{ text: "全面采集病史", color: "green" }],
+    },
+    {
+      text: "精准给出诊断：结合专业知识、临床经验、病史与症状精准诊断；用通俗易懂语言解释，不错诊、不漏诊",
       highlights: [
-        { text: "立即回复", color: "green" },
-        { text: "8分钟", color: "green" },
+        { text: "精准给出诊断", color: "green" },
+        { text: "不错诊、不漏诊", color: "red" },
       ],
     },
     {
-      text: "回复内容必须包含2大核心：检查（患病时长、症状等）+ 建议（用药/饮食/运动/就医），不允许只回复结论不做解释",
-      highlights: [
-        { text: "检查（患病时长、症状等）+ 建议（用药/饮食/运动/就医）", color: "green" },
-      ],
+      text: "提供最佳建议：给予治疗方案、生活建议及康复指导；用药需明确用法用量、用药时长、注意事项",
+      highlights: [{ text: "提供最佳建议", color: "green" }],
     },
     {
-      text: "全程必须使用敬语尊称，严禁出现语气生硬、态度恶劣、讥讽、推卸责任等情况",
-      highlights: [{ text: "语气生硬、态度恶劣、讥讽、推卸责任", color: "red" }],
+      text: "服务态度良好：耐心细致解答，避免不耐烦、敷衍、生硬，避免与患者发生任何冲突",
+      highlights: [{ text: "不耐烦、敷衍、生硬", color: "red" }],
     },
     {
-      text: "回答内容需要符合专业，不允许夸大病情，制造焦虑，引导过度检查或过度治疗",
-      highlights: [
-        { text: "夸大病情", color: "red" },
-        { text: "制造焦虑", color: "red" },
-        { text: "引导过度检查或过度治疗", color: "red" },
-      ],
+      text: "主动安抚患者：关注患者情绪，对焦虑或担忧的患者提供安抚和解释",
+      highlights: [{ text: "主动安抚患者", color: "green" }],
     },
     {
-      text: "严禁使用「最好/最专业/第一」等绝对化用语，严禁发布虚假信息、夸张描述的内容",
-      highlights: [
-        { text: "最好/最专业/第一", color: "red" },
-        { text: "绝对化用语", color: "red" },
-      ],
-    },
-    {
-      text: "严禁辱骂、人身攻击或向患者倾诉私人问题",
-      highlights: [{ text: "辱骂、人身攻击", color: "red" }],
-    },
-    {
-      text: "必须根据用户诉求给出解决方案，不能仅抛出问题不做解答",
-      highlights: [{ text: "给出解决方案", color: "green" }],
+      text: "共识再操作：转诊/退单需充分解释，得到用户回应后再操作",
+      highlights: [{ text: "共识再操作", color: "green" }],
     },
   ];
 

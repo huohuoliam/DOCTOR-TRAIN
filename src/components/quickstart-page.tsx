@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, XCircle, Info } from "lucide-react";
+import { AlertTriangle, Info } from "lucide-react";
 import type { ReactNode } from "react";
 
 // 模块1：服务规范
@@ -217,23 +217,46 @@ function QCRulesSection() {
 
 // 模块3：排班值班要求
 function SchedulingSection() {
-  const shiftRules = [
-    { text: "每日需固定值班时段(7:30-22:00)，至少值班8小时", highlights: [{ text: "至少值班8小时", color: "green" }] },
-    { text: "值班时段保持工作状态，及时响应患者诉求，响应时长不超过6分钟", highlights: [{ text: "不超过6分钟", color: "red" }] },
-    { text: "月度值班时长与服务质量挂钩，影响排班优先级", highlights: [{ text: "影响排班优先级", color: "red" }] },
+  // 4.1 提报班次
+  const submitRules = [
+    { text: "每日18点释放次日班次", highlights: [{ text: "18点", color: "blue" }] },
+    { text: "单次连续报名不超过4个班次", highlights: [{ text: "不超过4个", color: "red" }] },
+    { text: "取消班次需提前30分钟在「我的排班」中操作", highlights: [{ text: "30分钟", color: "green" }] },
+    { text: "班次开始前30分钟内&开始后，无法取消", highlights: [{ text: "30分钟内&开始后，无法取消", color: "red" }] },
   ];
 
+  // 4.2 按时打卡
   const clockInRules = [
-    { text: "医生需按排班时间准时上线，迟到超过30分钟记为旷工", highlights: [{ text: "迟到超过30分钟记为旷工", color: "red" }] },
-    { text: "旷工一次扣除当日排班时薪的50%，累计3次取消当月排班资格", highlights: [{ text: "取消当月排班资格", color: "red" }] },
-    { text: "排班与实际工作数据实时同步，确保信息准确", highlights: [{ text: "实时同步", color: "green" }] },
+    { text: "打卡是排班时薪结算的唯一依据，需在开诊30分钟内完成", highlights: [{ text: "唯一依据", color: "red" }, { text: "30分钟内", color: "green" }] },
+    { text: "开诊10分钟未打卡 → 记为迟到，扣除一半排班时薪", highlights: [{ text: "10分钟未打卡", color: "orange" }, { text: "扣除一半排班时薪", color: "red" }] },
+    { text: "未打卡 → 记为旷工，不结算排班时薪", highlights: [{ text: "未打卡", color: "red" }, { text: "不结算排班时薪", color: "red" }] },
+    { text: "不打卡/迟到≥1次/打卡时段不开诊≥1次 → 平台警告一次", highlights: [{ text: "平台警告一次", color: "orange" }] },
   ];
 
+  // 4.3 开诊大于55分钟
   const durationRules = [
-    { text: "排班期间派单开关需保持打开", highlights: [{ text: "派单开关打开", color: "green" }] },
-    { text: "每班次开诊时长需大于55分钟", highlights: [{ text: "大于55分钟", color: "green" }] },
+    { text: "排班期间保持派单开关打开，临近值班系统会发送开诊提醒", highlights: [{ text: "派单开关打开", color: "green" }] },
+    { text: "每班次开诊时间需大于55分钟，系统循环排查", highlights: [{ text: "大于55分钟", color: "green" }] },
+    { text: "开诊时间不足55分钟 → 平台警告一次", highlights: [{ text: "平台警告一次", color: "orange" }] },
     { text: "开诊不足55分钟/期间未接单 → 扣除该班次费用", highlights: [{ text: "扣除该班次费用", color: "red" }] },
-    { text: "开诊时长不足且无正当理由：平台警告一次", highlights: [{ text: "平台警告一次", color: "orange" }] },
+    { text: "严重情况 → 关闭排班权限", highlights: [{ text: "关闭排班权限", color: "red" }] },
+  ];
+
+  // 4.4 服务激励规则
+  const incentiveIntro = "围绕用户满意度、解决方案率、非排班时段接单贡献3个维度计算综合得分。";
+  const incentiveRights = [
+    { text: "科室排名Top 30%享优先选班权益（每周五公布名单）", highlights: [{ text: "Top 30%", color: "green" }] },
+    { text: "获权医生每日17点提前选班", highlights: [{ text: "17点", color: "green" }] },
+    { text: "长期高质量服务 → 平台额外班次奖励", highlights: [{ text: "额外班次奖励", color: "green" }] },
+  ];
+  const bonusItems = [
+    "患者好评/推荐、质控高分 → 每单加分",
+    "患者接受处方/检验单/方案 → 按周加分",
+    "非排班时段接单 → 每单加分",
+  ];
+  const penaltyItems = [
+    "医责差评/投诉 → 每单扣分",
+    "质控低分案例 → 每单扣分",
   ];
 
   const renderHighlights = (text: string, highlights: { text: string; color: string }[]): ReactNode => {
@@ -268,87 +291,135 @@ function SchedulingSection() {
     return result;
   };
 
+  const renderRuleList = (
+    rules: { text: string; highlights: { text: string; color: string }[] }[],
+    dotColor: string,
+    bgColor: string,
+  ) => (
+    <div className="px-5 py-2">
+      {rules.map((rule, i) => (
+        <div
+          key={i}
+          className={`flex gap-3 py-3.5 text-[14px] text-[#333] leading-relaxed ${
+            i !== rules.length - 1 ? "border-b border-[#f5f5f5]" : ""
+          }`}
+        >
+          <span
+            className="flex-shrink-0 w-5 h-5 rounded-full text-xs font-semibold flex items-center justify-center"
+            style={{ backgroundColor: bgColor, color: dotColor }}
+          >
+            {i + 1}
+          </span>
+          <span>{renderHighlights(rule.text, rule.highlights)}</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  const renderWarnBox = (text: string) => (
+    <div className="mx-5 mb-5 mt-2 bg-[#FFF1F0] border border-[#FFCCC7] rounded-lg p-3 flex items-start gap-2">
+      <AlertTriangle className="w-5 h-5 text-[#f59e0b] flex-shrink-0 mt-0.5" />
+      <span className="text-[13px] text-[#dc2626] leading-relaxed">{text}</span>
+    </div>
+  );
+
   return (
     <div className="space-y-5">
-      {/* 提报班次 */}
+      {/* 4.1 提报班次 */}
       <div className="bg-white rounded-xl border border-[#eeeeee] shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#1677ff]"></span>
-          <h3 className="text-base font-semibold text-[#1a1a1a]">值班时长</h3>
+          <h3 className="text-base font-semibold text-[#1a1a1a]">提报班次</h3>
+          <span className="ml-auto text-xs text-[#1677ff] bg-[#E6F4FF] px-2 py-0.5 rounded-full">4.1</span>
         </div>
-        <div className="px-5 py-2">
-          {shiftRules.map((rule, i) => (
-            <div
-              key={i}
-              className={`flex gap-3 py-3.5 text-[14px] text-[#333] leading-relaxed ${
-                i !== shiftRules.length - 1 ? "border-b border-[#f5f5f5]" : ""
-              }`}
-            >
-              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[#E6F4FF] text-[#1677ff] text-xs font-semibold flex items-center justify-center">
-                {i + 1}
-              </span>
-              <span>{renderHighlights(rule.text, rule.highlights)}</span>
-            </div>
-          ))}
-        </div>
+        {renderRuleList(submitRules, "#1677ff", "#E6F4FF")}
       </div>
 
-      {/* 按时打卡 */}
+      {/* 4.2 按时打卡 */}
       <div className="bg-white rounded-xl border border-[#eeeeee] shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#fa8c16]"></span>
           <h3 className="text-base font-semibold text-[#1a1a1a]">按时打卡</h3>
+          <span className="ml-auto text-xs text-[#fa8c16] bg-[#FFF7E6] px-2 py-0.5 rounded-full">4.2</span>
         </div>
-        <div className="px-5 py-2">
-          {clockInRules.map((rule, i) => (
-            <div
-              key={i}
-              className={`flex gap-3 py-3.5 text-[14px] text-[#333] leading-relaxed ${
-                i !== clockInRules.length - 1 ? "border-b border-[#f5f5f5]" : ""
-              }`}
-            >
-              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[#FFF7E6] text-[#fa8c16] text-xs font-semibold flex items-center justify-center">
-                {i + 1}
-              </span>
-              <span>{renderHighlights(rule.text, rule.highlights)}</span>
-            </div>
-          ))}
-        </div>
-        {/* 警告提示框 */}
-        <div className="mx-5 mb-5 mt-2 bg-[#FFF1F0] border border-[#FFCCC7] rounded-lg p-3 flex items-start gap-2">
-          <AlertTriangle className="w-5 h-5 text-[#f59e0b] flex-shrink-0 mt-0.5" />
-          <span className="text-[13px] text-[#dc2626] leading-relaxed">
-            双周内连续2次警告，暂停接下来3天排班
-          </span>
-        </div>
+        {renderRuleList(clockInRules, "#fa8c16", "#FFF7E6")}
+        {renderWarnBox("重要：双周内连续2次警告，暂停接下来3天排班")}
       </div>
 
-      {/* 开诊时长 */}
+      {/* 4.3 开诊大于55分钟 */}
       <div className="bg-white rounded-xl border border-[#eeeeee] shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#16a34a]"></span>
-          <h3 className="text-base font-semibold text-[#1a1a1a]">开诊时长</h3>
+          <h3 className="text-base font-semibold text-[#1a1a1a]">开诊大于55分钟</h3>
+          <span className="ml-auto text-xs text-[#16a34a] bg-[#E8F5F0] px-2 py-0.5 rounded-full">4.3</span>
         </div>
-        <div className="px-5 py-2">
-          {durationRules.map((rule, i) => (
-            <div
-              key={i}
-              className={`flex gap-3 py-3.5 text-[14px] text-[#333] leading-relaxed ${
-                i !== durationRules.length - 1 ? "border-b border-[#f5f5f5]" : ""
-              }`}
-            >
-              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[#E8F5F0] text-[#16a34a] text-xs font-semibold flex items-center justify-center">
-                {i + 1}
-              </span>
-              <span>{renderHighlights(rule.text, rule.highlights)}</span>
+        {renderRuleList(durationRules, "#16a34a", "#E8F5F0")}
+        {renderWarnBox("重要：双周内连续2次警告，暂停接下来3天排班")}
+      </div>
+
+      {/* 4.4 服务激励规则 */}
+      <div className="bg-white rounded-xl border border-[#eeeeee] shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#2D9A7E]"></span>
+          <h3 className="text-base font-semibold text-[#1a1a1a]">服务激励规则</h3>
+          <span className="ml-auto text-xs text-[#2D9A7E] bg-[#E8F5F0] px-2 py-0.5 rounded-full">4.4</span>
+        </div>
+        <div className="px-5 py-4">
+          <p className="text-[14px] text-[#333] leading-relaxed mb-4">
+            <span className="font-semibold text-[#1a1a1a]">综合维度：</span>
+            {incentiveIntro}
+          </p>
+          <p className="text-[14px] font-semibold text-[#1a1a1a] mb-2">权益说明</p>
+          <div className="space-y-1 mb-4">
+            {incentiveRights.map((r, i) => (
+              <div key={i} className="flex gap-2 text-[14px] text-[#333] leading-relaxed">
+                <span className="text-[#16a34a] mt-1">•</span>
+                <span>{renderHighlights(r.text, r.highlights)}</span>
+              </div>
+            ))}
+          </div>
+          {/* 加分/扣分并列卡片 */}
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-6 h-6 rounded-full bg-[#22c55e] flex items-center justify-center">
+                  <span className="text-white text-xs font-bold">✓</span>
+                </div>
+                <span className="font-semibold text-[#166534]">加分项</span>
+              </div>
+              <ul className="space-y-2">
+                {bonusItems.map((item, i) => (
+                  <li key={i} className="text-[13px] text-[#333] leading-relaxed pl-3 relative">
+                    <span className="absolute left-0 text-[#22c55e]">·</span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
             </div>
-          ))}
-        </div>
-        <div className="mx-5 mb-5 mt-2 bg-[#FFF1F0] border border-[#FFCCC7] rounded-lg p-3 flex items-start gap-2">
-          <AlertTriangle className="w-5 h-5 text-[#f59e0b] flex-shrink-0 mt-0.5" />
-          <span className="text-[13px] text-[#dc2626] leading-relaxed">
-            双周内连续2次警告，暂停接下来3天排班
-          </span>
+            <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-6 h-6 rounded-full bg-[#ef4444] flex items-center justify-center">
+                  <span className="text-white text-xs font-bold">✕</span>
+                </div>
+                <span className="font-semibold text-[#991B1B]">扣分项</span>
+              </div>
+              <ul className="space-y-2">
+                {penaltyItems.map((item, i) => (
+                  <li key={i} className="text-[13px] text-[#333] leading-relaxed pl-3 relative">
+                    <span className="absolute left-0 text-[#ef4444]">·</span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          {/* 备注 */}
+          <div className="bg-[#F0FDF9] border border-[#99F6E4] rounded-lg p-3 flex items-start gap-2">
+            <Info className="w-4 h-4 text-[#2D9A7E] flex-shrink-0 mt-0.5" />
+            <span className="text-[13px] text-[#333] leading-relaxed">
+              不同科室设置不同系数与上限，以科室运营通知为准。订单范围：前一周接诊的全部极速图文订单。
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -357,27 +428,6 @@ function SchedulingSection() {
 
 // 模块5：激励结算
 function IncentiveSection() {
-  const incentiveRules = [
-    { text: "星级激励 五星及以上医生可获得额外激励奖励： 5-6星额外+1元/小时，7-8星额外+2元/小时", highlights: [{ text: "5-6星额外+1元/小时", color: "green" }, { text: "7-8星额外+2元/小时", color: "green" }] },
-    { text: "每月表现优异医生（高接诊量、高解决率），优先获得额外排班机会", highlights: [{ text: "优先获得额外排班机会", color: "green" }] },
-    { text: "排班时段：每日7:00-22:00，分为白班、中班、晚班，每个班次3小时", highlights: [{ text: "7:00-22:00", color: "green" }, { text: "每个班次3小时", color: "green" }] },
-    { text: "排班时长固定3小时，不可更改；每日不可超过4个排班", highlights: [{ text: "每日不可超过4个排班", color: "red" }] },
-  ];
-
-  const bonusItems = [
-    "五星及以上医生额外时薪激励",
-    "月接诊量排名靠前",
-    "高解决率、高满意度",
-    "积极参与额外排班",
-  ];
-
-  const penaltyItems = [
-    "用户投诉成立",
-    "质检违规扣分",
-    "排班迟到/旷工/早退",
-    "月度总工时不足40小时",
-  ];
-
   const wageData = [
     { period: "白班（9:00-12:00 / 14:00-18:00）", wage: "25元/时", note: "基础时薪（5-8星有额外激励）" },
     { period: "中班（12:00-14:00）", wage: "25元/时", note: "基础时薪（5-8星有额外激励）" },
@@ -421,81 +471,6 @@ function IncentiveSection() {
 
   return (
     <div className="space-y-5">
-      {/* 服务激励规则 */}
-      <div className="bg-white rounded-xl border border-[#eeeeee] shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#f5f5f5]">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#fa8c16]"></span>
-            <h3 className="text-base font-semibold text-[#1a1a1a]">服务激励规则</h3>
-          </div>
-          <span className="text-xs text-[#fa8c16] bg-[#FFF7E6] px-2.5 py-1 rounded-full font-medium">
-            激励
-          </span>
-        </div>
-        <div className="px-5 py-2">
-          {incentiveRules.map((rule, i) => (
-            <div
-              key={i}
-              className={`flex gap-3 py-3.5 text-[14px] text-[#333] leading-relaxed ${
-                i !== incentiveRules.length - 1 ? "border-b border-[#f5f5f5]" : ""
-              }`}
-            >
-              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[#FFF7E6] text-[#fa8c16] text-xs font-semibold flex items-center justify-center">
-                {i + 1}
-              </span>
-              <span>{renderHighlights(rule.text, rule.highlights)}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* 加分/扣分项 */}
-        <div className="px-5 pb-5 pt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* 加分项 */}
-          <div className="bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-6 h-6 rounded-full bg-[#16a34a] flex items-center justify-center">
-                <CheckCircle2 className="w-4 h-4 text-white" />
-              </div>
-              <h4 className="text-[#16a34a] font-semibold text-sm">加分项</h4>
-            </div>
-            <ul className="space-y-2">
-              {bonusItems.map((item, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-[#333]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] mt-2 flex-shrink-0"></span>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* 扣分项 */}
-          <div className="bg-[#FFF1F0] border border-[#FFCCC7] rounded-xl p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-6 h-6 rounded-full bg-[#dc2626] flex items-center justify-center">
-                <XCircle className="w-4 h-4 text-white" />
-              </div>
-              <h4 className="text-[#dc2626] font-semibold text-sm">扣分项</h4>
-            </div>
-            <ul className="space-y-2">
-              {penaltyItems.map((item, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-[#333]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#dc2626] mt-2 flex-shrink-0"></span>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* 备注 */}
-        <div className="mx-5 mb-5 bg-[#E8F5F0] rounded-lg p-3 flex items-start gap-2">
-          <Info className="w-5 h-5 text-[#2D9A7E] flex-shrink-0 mt-0.5" />
-          <span className="text-[13px] text-[#2D9A7E] leading-relaxed">
-            注：激励系数根据月度考核结果浮动，以上规则适用于所有在线问诊订单
-          </span>
-        </div>
-      </div>
-
       {/* 排班时薪标准 */}
       <div className="bg-white rounded-xl border border-[#eeeeee] shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">

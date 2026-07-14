@@ -91,7 +91,7 @@ export function GrowthPathPage() {
           <span className="text-xs text-[#999]">共4部分</span>
         </div>
         <p className="text-sm text-[#666] ml-9 mb-5">
-          极速问诊服务规范 · 平台质检规则 · 排班值班要求 · 排班结算规则
+          点击下方卡片快速跳转到对应规则
         </p>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

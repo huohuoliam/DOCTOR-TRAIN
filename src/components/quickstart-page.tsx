@@ -562,7 +562,7 @@ export function QuickStartPage() {
 
       {/* 快速导航卡片 */}
       <p className="text-sm text-[#666] mb-3 ml-9">
-        点击这四个模块快捷跳转
+        点击下方卡片快速跳转到对应规则
       </p>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10 ml-9">
         {QUICK_ENTRIES.map((entry, idx) => (

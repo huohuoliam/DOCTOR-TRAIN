@@ -4,7 +4,7 @@ export function GrowthPathPage() {
   const steps = [
     {
       step: "STEP 1 · 学习",
-      title: "快速入门",
+      title: "规则学习",
       desc: "掌握排班·服务·结算 全部平台规则",
       icon: "📚",
       bgColor: "#E6F7FF",
@@ -76,7 +76,7 @@ export function GrowthPathPage() {
         </div>
       </div>
 
-      {/* 快速入门模块 */}
+      {/* 规则学习入口模块 */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ export function GrowthPathPage() {
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
               </svg>
             </div>
-            <h3 className="text-base font-semibold text-[#1a1a1a]">快速入门</h3>
+            <h3 className="text-base font-semibold text-[#1a1a1a]">规则学习入口</h3>
           </div>
           <span className="text-xs text-[#999]">共4部分</span>
         </div>

@@ -330,7 +330,6 @@ function SchedulingSection() {
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#1677ff]"></span>
           <h3 className="text-base font-semibold text-[#1a1a1a]">提报班次</h3>
-          <span className="ml-auto text-xs text-[#1677ff] bg-[#E6F4FF] px-2 py-0.5 rounded-full">4.1</span>
         </div>
         {renderRuleList(submitRules, "#1677ff", "#E6F4FF")}
       </div>
@@ -340,7 +339,6 @@ function SchedulingSection() {
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#fa8c16]"></span>
           <h3 className="text-base font-semibold text-[#1a1a1a]">按时打卡</h3>
-          <span className="ml-auto text-xs text-[#fa8c16] bg-[#FFF7E6] px-2 py-0.5 rounded-full">4.2</span>
         </div>
         {renderRuleList(clockInRules, "#fa8c16", "#FFF7E6")}
         {renderWarnBox("重要：双周内连续2次警告，暂停接下来3天排班")}
@@ -351,7 +349,6 @@ function SchedulingSection() {
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#16a34a]"></span>
           <h3 className="text-base font-semibold text-[#1a1a1a]">开诊大于55分钟</h3>
-          <span className="ml-auto text-xs text-[#16a34a] bg-[#E8F5F0] px-2 py-0.5 rounded-full">4.3</span>
         </div>
         {renderRuleList(durationRules, "#16a34a", "#E8F5F0")}
         {renderWarnBox("重要：双周内连续2次警告，暂停接下来3天排班")}
@@ -362,7 +359,6 @@ function SchedulingSection() {
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#2D9A7E]"></span>
           <h3 className="text-base font-semibold text-[#1a1a1a]">服务激励规则</h3>
-          <span className="ml-auto text-xs text-[#2D9A7E] bg-[#E8F5F0] px-2 py-0.5 rounded-full">4.4</span>
         </div>
         <div className="px-5 py-4">
           <p className="text-[14px] text-[#333] leading-relaxed mb-4">
@@ -475,7 +471,6 @@ function SettlementSection() {
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#2D9A7E]"></span>
           <h3 className="text-base font-semibold text-[#1a1a1a]">排班时薪标准</h3>
-          <span className="ml-auto text-xs text-[#2D9A7E] bg-[#E8F5F0] px-2 py-0.5 rounded-full">5.1</span>
         </div>
         <div className="p-5 pt-3">
           <table className="w-full text-sm">
@@ -504,7 +499,6 @@ function SettlementSection() {
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[#f5f5f5]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626]"></span>
           <h3 className="text-base font-semibold text-[#1a1a1a]">扣费规则</h3>
-          <span className="ml-auto text-xs text-[#dc2626] bg-[#FFF1F0] px-2 py-0.5 rounded-full">5.2</span>
         </div>
         <div className="px-5 py-2">
           {deductionRules.map((rule, i) => (

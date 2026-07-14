@@ -526,6 +526,13 @@ function SettlementSection() {
   );
 }
 
+const QUICK_ENTRIES = [
+  { title: "服务规范", desc: "基础·激励·管控", icon: "📋", color: "#E8F5F0", anchor: "qs-service" },
+  { title: "质检规则", desc: "15项违规细则", icon: "⚠️", color: "#FFF1F0", anchor: "qs-qc" },
+  { title: "排班要求", desc: "提报·打卡·时长", icon: "⏰", color: "#E6F7FF", anchor: "qs-schedule" },
+  { title: "结算规则", desc: "时薪·扣费标准", icon: "💰", color: "#FFF7E6", anchor: "qs-settlement" },
+];
+
 const SECTIONS = [
   { id: 1, color: "#2D9A7E", title: "极速问诊服务规范", content: <ServiceRulesSection /> },
   { id: 2, color: "#dc2626", title: "平台质检规则", content: <QCRulesSection /> },
@@ -552,6 +559,26 @@ export function QuickStartPage() {
       <p className="text-sm text-[#666] mb-6 ml-9">
         极速问诊服务规范 · 平台质检规则 · 排班值班要求 · 排班结算规则
       </p>
+
+      {/* 快速导航卡片 */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10 ml-9">
+        {QUICK_ENTRIES.map((entry, idx) => (
+          <a
+            key={idx}
+            href={entry.anchor ? `#${entry.anchor}` : '#quickstart'}
+            className="block bg-white rounded-xl p-4 text-center border border-[#eeeeee] shadow-[0_2px_8px_rgba(0,0,0,0.03)] transition-all duration-150 hover:shadow-[0_4px_12px_rgba(55,176,146,0.1)] hover:-translate-y-0.5"
+          >
+            <div
+              className="w-10 h-10 rounded-full flex items-center justify-center text-xl mx-auto mb-2"
+              style={{ backgroundColor: entry.color }}
+            >
+              {entry.icon}
+            </div>
+            <h4 className="text-sm font-semibold text-[#333] mb-1">{entry.title}</h4>
+            <p className="text-xs text-[#999]">{entry.desc}</p>
+          </a>
+        ))}
+      </div>
 
       {/* 4个纵向模块 */}
       {SECTIONS.map((section, i) => {

@@ -8,6 +8,7 @@ import { GrowthPathPage } from "@/components/growth-path-page";
 import { ContactPage } from "@/components/contact-page";
 import { CaseSelectPanel } from "@/components/case-select-panel";
 import { TrainingChatPanel } from "@/components/training-chat-panel";
+import DermatologyTraining from "@/components/dermatology-training";
 
 // 妇科训练病例配置
 const GYNECOLOGY_CASES = [
@@ -124,6 +125,16 @@ export default function Home() {
 
   // 训练仓子页面（病例选择 / 聊天）
   const renderSubPage = () => {
+    // 皮肤科2：走独立的完整训练组件（自包含病例选择+聊天+评估）
+    if (viewMode === "case" && currentDeptKey === "dermatology2") {
+      return (
+        <DermatologyTraining
+          deptName={currentDept}
+          onBack={handleBackToList}
+        />
+      );
+    }
+
     if (viewMode === "chat" && currentCase) {
       const chatKey = `${currentDeptKey}-${currentCaseIndex}`;
       return (

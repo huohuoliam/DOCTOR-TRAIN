@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
+import { LLMClient, Config, HeaderUtils } from "coze-coding-dev-sdk";
+import { DERM_CASES } from "@/lib/dermatology-cases";
 
-// 科室与病例对应的 Bot ID 配置
+// 科室与病例对应的 Bot ID 配置（扣子 Bot 模式）
 const BOT_CONFIG: Record<string, string[]> = {
   gynecology: [
     "7655585144732467236", // 患者1
@@ -9,16 +11,87 @@ const BOT_CONFIG: Record<string, string[]> = {
   ],
 };
 
+// 皮肤科2：用 LLM + 系统提示词角色扮演模式
+const isDermatology2 = (dept: string) => dept === "dermatology2";
+
 export async function POST(req: NextRequest) {
   try {
     const { messages, userId, dept = "gynecology", caseIndex = 0 } = await req.json();
 
+    // === 皮肤科2：LLM + 系统提示词角色扮演 ===
+    if (isDermatology2(dept)) {
+      const caseInfo = DERM_CASES[caseIndex as number];
+      if (!caseInfo) {
+        return new Response(JSON.stringify({ error: "病例不存在" }), { status: 400 });
+      }
+
+      const customHeaders = HeaderUtils.extractForwardHeaders(req.headers);
+      const config = new Config();
+      const client = new LLMClient(config, customHeaders);
+
+      // 构造消息：系统提示词 + 历史消息
+      // 注意：历史消息里 role 是 user=医生, assistant=患者
+      // 传给LLM时需要让模型扮演患者，所以 user=医生 的话保留 user role，
+      // assistant=患者 的保留 assistant role，系统提示词告诉模型扮演患者
+      const llmMessages = [
+        { role: "system" as const, content: caseInfo.systemPrompt },
+        ...(messages || []).map((m: { role: string; content: string }) => ({
+          role: m.role as "user" | "assistant",
+          content: m.content,
+        })),
+      ];
+
+      // 确保至少有一条 user 消息
+      if (!llmMessages.some((m) => m.role === "user")) {
+        llmMessages.push({ role: "user", content: "请开始对话" });
+      }
+
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        async start(controller) {
+          try {
+            const llmStream = client.stream(llmMessages, {
+              model: "doubao-seed-2-0-lite-260215",
+              temperature: 0.7,
+            });
+            for await (const chunk of llmStream) {
+              if (chunk.content) {
+                const text = chunk.content.toString();
+                controller.enqueue(
+                  encoder.encode(`data: ${JSON.stringify({ content: text })}\n\n`)
+                );
+              }
+            }
+            controller.enqueue(encoder.encode(`data: [DONE]\n\n`));
+            controller.close();
+          } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : "AI 响应失败";
+            controller.enqueue(
+              encoder.encode(`data: ${JSON.stringify({ error: errorMessage })}\n\n`)
+            );
+            controller.close();
+          }
+        },
+      });
+
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no",
+          "Transfer-Encoding": "chunked",
+        },
+      });
+    }
+
+    // === 其他科室：扣子 Bot 模式（原有逻辑） ===
     const botIds = BOT_CONFIG[dept];
     if (!botIds) {
       return new Response(JSON.stringify({ error: "科室不存在" }), { status: 400 });
     }
 
-    const botId = botIds[caseIndex];
+    const botId = botIds[caseIndex as number];
     if (!botId) {
       return new Response(JSON.stringify({ error: "病例不存在" }), { status: 400 });
     }
@@ -39,7 +112,7 @@ export async function POST(req: NextRequest) {
         user_id: userId || "anonymous-user",
         stream: true,
         auto_save_history: false,
-        additional_messages: messages.map((m: { role: string; content: string }) => ({
+        additional_messages: (messages || []).map((m: { role: string; content: string }) => ({
           role: m.role,
           content: m.content,
           content_type: "text",

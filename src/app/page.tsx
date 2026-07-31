@@ -16,6 +16,13 @@ const GYNECOLOGY_CASES = [
   { key: "gyn-1", name: "患者1", desc: "基础妇科问诊训练", botId: "7655585144732467236" },
 ];
 
+// 皮肤科2训练病例配置（角色扮演模式）
+const DERMATOLOGY2_CASES = [
+  { key: "derm-1", name: "湿疹 — 张女士", desc: "35岁女性，双踝湿疹伴渗出，过敏性鼻炎史，保洁职业", botId: "derm-eczema" },
+  { key: "derm-2", name: "痤疮 — 小李", desc: "18岁男性高中生，面部痤疮伴炎性丘疹，熬夜高糖饮食", botId: "derm-acne" },
+  { key: "derm-3", name: "荨麻疹 — 王先生", desc: "28岁男性IT从业者，全身反复风团，伴口唇肿胀，慢性胃炎史", botId: "derm-urticaria" },
+];
+
 export type MessageType = {
   id: string;
   role: "user" | "assistant";
@@ -111,6 +118,7 @@ export default function Home() {
 
   const getCasesForDept = (deptKey: string) => {
     if (deptKey === "gynecology") return GYNECOLOGY_CASES;
+    if (deptKey === "dermatology2") return DERMATOLOGY2_CASES;
     return [];
   };
 

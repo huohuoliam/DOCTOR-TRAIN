@@ -23,6 +23,14 @@ const DEPTS: DeptCard[] = [
     url: "https://4b2zfrjw5t.coze.site/",
   },
   {
+    name: "皮肤科2",
+    key: "dermatology2",
+    icon: "🧪",
+    color: "#E0F2F1",
+    desc: "湿疹/痤疮/荨麻疹\n角色扮演训练",
+    type: "internal",
+  },
+  {
     name: "妇科",
     key: "gynecology",
     icon: "🩺",

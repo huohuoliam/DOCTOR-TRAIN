@@ -353,7 +353,7 @@ export default function DermatologyTraining({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          caseId: selectedCaseIndex,
+          caseId: DERM_CASES[selectedCaseIndex]?.id,
           messages: messages.map((m) => ({
             role: m.role,
             content: m.content,

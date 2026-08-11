@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   Send,
   AlertTriangle,
+  Info,
   CheckCircle2,
   XCircle,
   RotateCcw,
@@ -111,6 +112,7 @@ export default function RespiratoryTraining({
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationReport | null>(null);
   const [evalItemsLoaded, setEvalItemsLoaded] = useState(0);
+  const [importantTip, setImportantTip] = useState("");
 
   const currentDept = departments.find((d) => d.id === selectedDept) ?? departments[0];
 
@@ -131,6 +133,7 @@ export default function RespiratoryTraining({
     setViolation(null);
     setIsSuspended(false);
     setEvaluation(null);
+    setImportantTip("");
     setEvalItemsLoaded(0);
     setStartTime(Date.now());
     setViolationCount(0);
@@ -144,6 +147,7 @@ export default function RespiratoryTraining({
     setViolation(null);
     setIsSuspended(false);
     setEvaluation(null);
+    setImportantTip("");
     setEvalItemsLoaded(0);
   };
 
@@ -280,6 +284,7 @@ export default function RespiratoryTraining({
     if (!currentCase || isEvaluating) return;
     setIsEvaluating(true);
     setEvaluation(null);
+    setImportantTip("");
     setEvalItemsLoaded(0);
 
     let finalScore = 0;
@@ -405,10 +410,20 @@ export default function RespiratoryTraining({
         });
       }
 
+      // 提取重要提示（移到左栏单独展示）
+      const tipMatch = fullReport.match(/‼️\s*重要提示\n([\s\S]*?)(?=\n[A-Za-z\u4e00-\u9fa5💡🚀🎯🏆📝💯]|$)/);
+      let tipContent = "";
+      let cleanReport = fullReport;
+      if (tipMatch) {
+        tipContent = tipMatch[1].trim();
+        cleanReport = fullReport.replace(tipMatch[0], "").trim();
+      }
+      setImportantTip(tipContent);
+
       setEvaluation({
         items: parsedItems,
         totalScore,
-        summary: fullReport,
+        summary: cleanReport,
         level: finalLevel,
       });
       setEvalItemsLoaded(parsedItems.length);
@@ -693,6 +708,18 @@ export default function RespiratoryTraining({
               系统会实时检测您的问诊内容，如发现违规行为将提醒或中止训练。请遵守医疗规范，文明问诊。
             </p>
           </div>
+
+          {evaluation && importantTip && (
+            <div className="mt-4 bg-sky-50 border border-sky-200 rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Info className="w-4 h-4 text-sky-600" />
+                <h3 className="text-sm font-semibold text-sky-800">重要提示</h3>
+              </div>
+              <p className="text-xs text-sky-700 leading-relaxed whitespace-pre-wrap">
+                {importantTip}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Chat area */}

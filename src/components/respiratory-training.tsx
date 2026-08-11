@@ -284,6 +284,7 @@ export default function RespiratoryTraining({
 
     let finalScore = 0;
     let finalLevel = "";
+    let fullReport = "";
 
     try {
       const res = await fetch("/api/respiratory/chat", {
@@ -307,9 +308,6 @@ export default function RespiratoryTraining({
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      let items: EvaluationItem[] = [];
-      let summary = "";
-      let level = "";
 
       if (reader) {
         while (true) {
@@ -323,41 +321,89 @@ export default function RespiratoryTraining({
             if (!line.startsWith("data: ")) continue;
             try {
               const data = JSON.parse(line.slice(6));
-              if (data.type === "item" && data.item) {
-                items.push(data.item);
-                finalScore += data.item.score;
-                setEvalItemsLoaded(items.length);
-                setEvaluation({
-                  items: [...items],
-                  totalScore: finalScore,
-                  summary,
-                  level,
-                });
-              } else if (data.type === "summary") {
-                summary = data.summary;
-                level = data.level;
-                finalLevel = data.level;
-                setEvaluation((prev) =>
-                  prev ? { ...prev, summary, level } : prev
-                );
+              if (data.content) {
+                fullReport += data.content;
+                // 实时更新摘要
+                setEvaluation((prev) => ({
+                  items: prev?.items || [],
+                  totalScore: prev?.totalScore || 0,
+                  summary: fullReport,
+                  level: "",
+                }));
               }
             } catch {
-              // ignore
+              // ignore parse errors
             }
           }
         }
       }
+
+      // 流式结束后，解析完整报告为结构化数据
+      const parsedItems: EvaluationItem[] = [];
+      let totalScore = 0;
+
+      // 尝试提取总分
+      const scoreMatch = fullReport.match(/综合得分[：:]\s*(\d+)/);
+      if (scoreMatch) {
+        totalScore = parseInt(scoreMatch[1], 10);
+        finalScore = totalScore;
+      }
+
+      // 尝试提取等级
+      const levelMatch = fullReport.match(/表现评级[：:]\s*(\S+)/) || fullReport.match(/等级[：:]\s*(\S+)/);
+      if (levelMatch) {
+        finalLevel = levelMatch[1];
+      }
+
+      // 提取扣分项作为评估细则
+      const deductionRegex = /[-•]\s*(.+?)[—\-–]\s*(\d+)分/g;
+      let match;
+      while ((match = deductionRegex.exec(fullReport)) !== null) {
+        const points = parseInt(match[2], 10);
+        const criterion = match[1].trim();
+        parsedItems.push({
+          criterion,
+          score: Math.max(0, 10 - points),
+          maxScore: 10,
+          opinion: "",
+          suggestion: "",
+        });
+      }
+
+      // 如果没解析出扣分项，就把报告作为一个整体项
+      if (parsedItems.length === 0 && totalScore > 0) {
+        // 10项均分
+        const perItem = Math.floor(totalScore / 10);
+        for (let i = 0; i < 10; i++) {
+          parsedItems.push({
+            criterion: `评估维度 ${i + 1}`,
+            score: perItem,
+            maxScore: 10,
+            opinion: "",
+            suggestion: "",
+          });
+        }
+      }
+
+      setEvaluation({
+        items: parsedItems,
+        totalScore,
+        summary: fullReport,
+        level: finalLevel,
+      });
+      setEvalItemsLoaded(parsedItems.length);
     } catch (error) {
       console.error("评估失败:", error);
     } finally {
       setIsEvaluating(false);
       // 保存训练记录
-      if (finalScore > 0) {
+      if (finalScore > 0 && currentCase) {
+        const currentDeptForRecord = departments.find((d) => d.id === selectedDept) || departments[0];
         saveTrainingRecord({
           doctorName: doctorName || "未命名医生",
           doctorId: doctorId || "unknown",
-          department: "呼吸内科",
-          caseName: currentCase?.patientProfile?.complaint || currentCase?.title || "未知病例",
+          department: currentDeptForRecord?.name || "未知科室",
+          caseName: currentCase.title || "未知病例",
           score: finalScore,
           level: finalLevel || "未评估",
           totalMessages: messages.length,
@@ -631,7 +677,7 @@ export default function RespiratoryTraining({
 
         {/* Chat area */}
         <div className="flex-1 flex flex-col min-w-0">
-          {isEvaluating || evaluation ? (
+          {evaluation ? (
             // Evaluation Report
             <div className="flex-1 overflow-y-auto pr-2 space-y-4">
               <div className="bg-white rounded-xl border border-slate-200 p-6">

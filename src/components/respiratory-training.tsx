@@ -112,7 +112,6 @@ export default function RespiratoryTraining({
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationReport | null>(null);
   const [evalItemsLoaded, setEvalItemsLoaded] = useState(0);
-  const [importantTip, setImportantTip] = useState("");
 
   const currentDept = departments.find((d) => d.id === selectedDept) ?? departments[0];
 
@@ -133,7 +132,6 @@ export default function RespiratoryTraining({
     setViolation(null);
     setIsSuspended(false);
     setEvaluation(null);
-    setImportantTip("");
     setEvalItemsLoaded(0);
     setStartTime(Date.now());
     setViolationCount(0);
@@ -147,7 +145,6 @@ export default function RespiratoryTraining({
     setViolation(null);
     setIsSuspended(false);
     setEvaluation(null);
-    setImportantTip("");
     setEvalItemsLoaded(0);
   };
 
@@ -284,7 +281,6 @@ export default function RespiratoryTraining({
     if (!currentCase || isEvaluating) return;
     setIsEvaluating(true);
     setEvaluation(null);
-    setImportantTip("");
     setEvalItemsLoaded(0);
 
     let finalScore = 0;
@@ -410,20 +406,10 @@ export default function RespiratoryTraining({
         });
       }
 
-      // 提取重要提示（移到左栏单独展示）
-      const tipMatch = fullReport.match(/‼️\s*重要提示\n([\s\S]*?)(?=\n[A-Za-z\u4e00-\u9fa5💡🚀🎯🏆📝💯]|$)/);
-      let tipContent = "";
-      let cleanReport = fullReport;
-      if (tipMatch) {
-        tipContent = tipMatch[1].trim();
-        cleanReport = fullReport.replace(tipMatch[0], "").trim();
-      }
-      setImportantTip(tipContent);
-
       setEvaluation({
         items: parsedItems,
         totalScore,
-        summary: cleanReport,
+        summary: fullReport,
         level: finalLevel,
       });
       setEvalItemsLoaded(parsedItems.length);
@@ -709,17 +695,15 @@ export default function RespiratoryTraining({
             </p>
           </div>
 
-          {evaluation && importantTip && (
-            <div className="mt-4 bg-sky-50 border border-sky-200 rounded-xl p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Info className="w-4 h-4 text-sky-600" />
-                <h3 className="text-sm font-semibold text-sky-800">重要提示</h3>
-              </div>
-              <p className="text-xs text-sky-700 leading-relaxed whitespace-pre-wrap">
-                {importantTip}
-              </p>
+          <div className="mt-4 bg-sky-50 border border-sky-200 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Info className="w-4 h-4 text-sky-600" />
+              <h3 className="text-sm font-semibold text-sky-800">重要提示</h3>
             </div>
-          )}
+            <p className="text-xs text-sky-700 leading-relaxed">
+              本次模拟重点训练服务流程与沟通规范。在真实问诊场景中，您需在平台系统内完成问诊、开具处方（若适用）等全套操作。目前评测工具仅评估沟通环节。
+            </p>
+          </div>
         </div>
 
         {/* Chat area */}

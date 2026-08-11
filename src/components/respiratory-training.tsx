@@ -76,9 +76,19 @@ interface EvaluationReport {
   level: string;
 }
 
-export default function RespiratoryTraining({ onBack }: { onBack: () => void }) {
+export default function RespiratoryTraining({
+  onBack,
+  initialDeptId,
+}: {
+  onBack: () => void;
+  initialDeptId?: string;
+}) {
   const [view, setView] = useState<ViewType>("home");
-  const [selectedDept, setSelectedDept] = useState<string>(departments[0].id);
+  const [selectedDept, setSelectedDept] = useState<string>(
+    initialDeptId && departments.find((d) => d.id === initialDeptId)
+      ? initialDeptId
+      : departments[0].id
+  );
   const [doctorName, setDoctorName] = useState("");
   const [nameSubmitted, setNameSubmitted] = useState(false);
   const [doctorId, setDoctorId] = useState("");

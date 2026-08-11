@@ -138,11 +138,13 @@ export default function Home() {
       );
     }
 
-    // 呼吸内科：走独立的完整训练组件（自包含病例选择+聊天+违规检测+评估）
-    if (viewMode === "case" && currentDeptKey === "respiratory") {
+    // 呼吸内科/耳鼻咽喉科/眼科/感染内科：复用同一套训练组件，通过科室ID区分
+    const sharedTrainingDepts = ["respiratory", "ent", "ophthalmology", "infectious"];
+    if (viewMode === "case" && sharedTrainingDepts.includes(currentDeptKey)) {
       return (
         <RespiratoryTraining
           onBack={handleBackToList}
+          initialDeptId={currentDeptKey}
         />
       );
     }

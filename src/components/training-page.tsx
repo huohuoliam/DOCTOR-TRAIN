@@ -44,7 +44,7 @@ const DEPTS: DeptCard[] = [
     icon: "🫁",
     color: "#E6F7FF",
     desc: "呼吸科常见疾病\n问诊训练",
-    type: "todo",
+    type: "internal",
   },
   {
     name: "男科",

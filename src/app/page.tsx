@@ -9,6 +9,7 @@ import { ContactPage } from "@/components/contact-page";
 import { CaseSelectPanel } from "@/components/case-select-panel";
 import { TrainingChatPanel } from "@/components/training-chat-panel";
 import DermatologyTraining from "@/components/dermatology-training";
+import RespiratoryTraining from "@/components/respiratory-training";
 
 // 妇科训练病例配置
 const GYNECOLOGY_CASES = [
@@ -130,6 +131,15 @@ export default function Home() {
       return (
         <DermatologyTraining
           deptName={currentDept}
+          onBack={handleBackToList}
+        />
+      );
+    }
+
+    // 呼吸内科：走独立的完整训练组件（自包含病例选择+聊天+违规检测+评估）
+    if (viewMode === "case" && currentDeptKey === "respiratory") {
+      return (
+        <RespiratoryTraining
           onBack={handleBackToList}
         />
       );

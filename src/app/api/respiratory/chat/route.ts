@@ -43,6 +43,65 @@ export async function POST(request: NextRequest) {
   const config = new Config();
   const client = new LLMClient(config, customHeaders);
 
+  if (action === "check_violation") {
+    // Simple violation check using LLM
+    const checkPrompt = `你是一位严谨的医疗质量检查员。请判断以下医生话语是否存在明显违规。
+
+【病例背景】
+${targetCase.patientProfile.complaint}
+${targetCase.patientProfile.background}
+
+【医生话语】
+${doctorName || ""}
+
+【违规判定标准】
+- severe（严重违规）：诊断错误、用药错误、建议不当可能导致病情恶化、态度恶劣
+- general（一般违规）：语气不耐烦、回答过于简短、未充分询问病史
+- none（无违规）：正常问诊、专业礼貌
+
+请严格按以下JSON格式输出，不要有额外文字：
+{"violation": false, "severity": "none", "description": ""}`;
+
+    try {
+      const stream = client.stream(
+        [
+          { role: "system" as const, content: checkPrompt },
+          { role: "user" as const, content: doctorName || "" },
+        ],
+        { model: "doubao-seed-2-0-lite-260215", temperature: 0.1 }
+      );
+
+      let fullContent = "";
+      for await (const chunk of stream) {
+        if (chunk.content) {
+          fullContent += chunk.content.toString();
+        }
+      }
+
+      // Try to parse JSON from response
+      const jsonMatch = fullContent.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try {
+          const result = JSON.parse(jsonMatch[0]);
+          return Response.json({
+            violation: result.violation ? {
+              severity: result.severity || "general",
+              description: result.description || "存在违规行为",
+              suggestion: "请规范问诊用语，保持专业态度。",
+            } : null,
+          });
+        } catch {
+          // fall through
+        }
+      }
+
+      return Response.json({ violation: null });
+    } catch (error) {
+      console.error("违规检测失败:", error);
+      return Response.json({ violation: null });
+    }
+  }
+
   if (action === "evaluate") {
     // Generate evaluation report
     const evalMessages = [

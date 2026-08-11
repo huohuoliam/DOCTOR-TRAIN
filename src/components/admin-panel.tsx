@@ -13,10 +13,29 @@ import {
   X,
   TrendingUp,
   FileText,
+  Download,
+  Eye,
+  MessageSquare,
+  AlertTriangle,
+  Clock,
+  ChevronRight,
 } from "lucide-react";
 
 const ADMIN_PASSWORD = "admin123";
 const STORAGE_KEY = "jd_doctor_training_records";
+
+export type EvaluationItem = {
+  name: string;
+  score: number;
+  maxScore: number;
+  comment: string;
+};
+
+export type ChatMessage = {
+  role: "doctor" | "patient";
+  content: string;
+  time?: string;
+};
 
 export type TrainingRecord = {
   id: string;
@@ -30,6 +49,10 @@ export type TrainingRecord = {
   duration: number; // 秒
   completedAt: number; // timestamp
   violations: number;
+  evaluationSummary?: string;
+  evaluationItems?: EvaluationItem[];
+  messages?: ChatMessage[];
+  patientInfo?: string;
 };
 
 type AdminPanelProps = {
@@ -50,6 +73,24 @@ const MOCK_RECORDS: TrainingRecord[] = [
     duration: 480,
     completedAt: Date.now() - 3600000 * 2,
     violations: 1,
+    patientInfo: "男性，68岁，反复咳嗽咳痰10年，加重伴气促3天",
+    evaluationSummary:
+      "整体问诊流程规范，能够围绕慢阻肺急性加重进行系统询问，但在鉴别诊断方面不够深入，用药建议缺少禁忌症说明。",
+    evaluationItems: [
+      { name: "问诊完整性", score: 18, maxScore: 20, comment: "主诉、现病史询问完整，既往史略有欠缺" },
+      { name: "诊断准确性", score: 17, maxScore: 20, comment: "主诊断正确，鉴别诊断考虑不够全面" },
+      { name: "治疗方案", score: 16, maxScore: 20, comment: "用药基本正确，但缺少剂量和疗程说明" },
+      { name: "沟通表达", score: 18, maxScore: 20, comment: "表达清晰，患者理解良好" },
+      { name: "服务规范", score: 16, maxScore: 20, comment: "有一次回复稍显简短，建议更耐心" },
+    ],
+    messages: [
+      { role: "patient", content: "医生你好，我最近咳嗽得厉害，还有点喘不上气。" },
+      { role: "doctor", content: "您好，请问您这种情况有多久了？以前有没有类似发作过？" },
+      { role: "patient", content: "大概3天了，以前也经常咳嗽，冬天更严重。" },
+      { role: "doctor", content: "请问有没有痰？痰是什么颜色的？有没有发烧？" },
+      { role: "patient", content: "有痰，是黄色的，有点粘。不发烧。" },
+      { role: "doctor", content: "以前有没有被诊断过慢性支气管炎或者慢阻肺？" },
+    ],
   },
   {
     id: "r2",
@@ -63,6 +104,15 @@ const MOCK_RECORDS: TrainingRecord[] = [
     duration: 360,
     completedAt: Date.now() - 3600000 * 5,
     violations: 0,
+    patientInfo: "女性，35岁，发热咳嗽5天，伴胸痛",
+    evaluationSummary: "问诊逻辑清晰，诊断准确，治疗方案规范，沟通到位，表现优秀。",
+    evaluationItems: [
+      { name: "问诊完整性", score: 20, maxScore: 20, comment: "问诊全面系统，覆盖所有要点" },
+      { name: "诊断准确性", score: 20, maxScore: 20, comment: "诊断准确，鉴别诊断充分" },
+      { name: "治疗方案", score: 18, maxScore: 20, comment: "方案规范，建议完善" },
+      { name: "沟通表达", score: 19, maxScore: 20, comment: "表达清晰，态度良好" },
+      { name: "服务规范", score: 15, maxScore: 20, comment: "符合服务规范要求" },
+    ],
   },
   {
     id: "r3",
@@ -76,6 +126,7 @@ const MOCK_RECORDS: TrainingRecord[] = [
     duration: 720,
     completedAt: Date.now() - 86400000,
     violations: 2,
+    patientInfo: "女性，28岁，双手红斑丘疹伴瘙痒1周",
   },
   {
     id: "r4",
@@ -89,6 +140,7 @@ const MOCK_RECORDS: TrainingRecord[] = [
     duration: 240,
     completedAt: Date.now() - 86400000 * 2,
     violations: 3,
+    patientInfo: "男性，25岁，反复发作性喘息3年，再发1天",
   },
   {
     id: "r5",
@@ -148,6 +200,12 @@ function formatDate(ts: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+function formatDateFull(ts: number): string {
+  const d = new Date(ts);
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 function getScoreColor(score: number): string {
   if (score >= 90) return "text-[#16a34a]";
   if (score >= 80) return "text-[#37B092]";
@@ -162,6 +220,64 @@ function getLevelBg(level: string): string {
   return "bg-red-100 text-red-700";
 }
 
+// 导出 CSV
+function exportToCSV(records: TrainingRecord[]) {
+  const headers = [
+    "记录ID",
+    "医生姓名",
+    "医生工号",
+    "科室",
+    "病例",
+    "得分",
+    "等级",
+    "对话轮数",
+    "违规次数",
+    "训练时长(秒)",
+    "完成时间",
+    "评估总结",
+  ];
+  const rows = records.map((r) => [
+    r.id,
+    r.doctorName,
+    r.doctorId,
+    r.department,
+    r.caseName,
+    r.score,
+    r.level,
+    r.totalMessages,
+    r.violations,
+    r.duration,
+    formatDateFull(r.completedAt),
+    (r.evaluationSummary || "").replace(/\n/g, " "),
+  ]);
+
+  const csvContent =
+    "\uFEFF" +
+    [headers, ...rows]
+      .map((row) =>
+        row
+          .map((cell) => {
+            const s = String(cell ?? "");
+            if (s.includes(",") || s.includes('"') || s.includes("\n")) {
+              return `"${s.replace(/"/g, '""')}"`;
+            }
+            return s;
+          })
+          .join(",")
+      )
+      .join("\n");
+
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `训练记录_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 export function AdminPanel({ onClose }: AdminPanelProps) {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [password, setPassword] = useState("");
@@ -171,6 +287,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
   const [deptFilter, setDeptFilter] = useState("全部");
   const [showDeptDropdown, setShowDeptDropdown] = useState(false);
   const [activeTab, setActiveTab] = useState<"overview" | "records">("overview");
+  const [selectedRecord, setSelectedRecord] = useState<TrainingRecord | null>(null);
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -243,6 +360,14 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
   };
 
+  const handleExport = () => {
+    if (filteredRecords.length === 0) {
+      alert("没有可导出的记录");
+      return;
+    }
+    exportToCSV(filteredRecords);
+  };
+
   // 登录页
   if (!isLoggedIn) {
     return (
@@ -279,9 +404,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                 className="w-full px-4 py-3 rounded-lg border border-[#eeeeee] text-sm focus:outline-none focus:border-[#37B092] transition-colors"
                 autoFocus
               />
-              {errorMsg && (
-                <p className="mt-2 text-xs text-red-500">{errorMsg}</p>
-              )}
+              {errorMsg && <p className="mt-2 text-xs text-red-500">{errorMsg}</p>}
             </div>
             <button
               type="submit"
@@ -291,9 +414,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
             </button>
           </form>
 
-          <p className="mt-4 text-center text-xs text-[#999]">
-            默认密码：admin123
-          </p>
+          <p className="mt-4 text-center text-xs text-[#999]">默认密码：admin123</p>
         </div>
       </div>
     );
@@ -348,34 +469,10 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
           <div className="max-w-6xl mx-auto space-y-6">
             {/* 数据卡片 */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <StatCard
-                icon={Activity}
-                iconColor="bg-[#37B092]"
-                label="训练总次数"
-                value={stats.totalTrainings}
-                unit="次"
-              />
-              <StatCard
-                icon={Users}
-                iconColor="bg-[#1677ff]"
-                label="参与医生数"
-                value={stats.uniqueDoctors}
-                unit="人"
-              />
-              <StatCard
-                icon={Award}
-                iconColor="bg-[#f59e0b]"
-                label="平均得分"
-                value={stats.avgScore}
-                unit="分"
-              />
-              <StatCard
-                icon={FileText}
-                iconColor="bg-[#dc2626]"
-                label="违规总次数"
-                value={stats.totalViolations}
-                unit="次"
-              />
+              <StatCard icon={Activity} iconColor="bg-[#37B092]" label="训练总次数" value={stats.totalTrainings} unit="次" />
+              <StatCard icon={Users} iconColor="bg-[#1677ff]" label="参与医生数" value={stats.uniqueDoctors} unit="人" />
+              <StatCard icon={Award} iconColor="bg-[#f59e0b]" label="平均得分" value={stats.avgScore} unit="分" />
+              <StatCard icon={FileText} iconColor="bg-[#dc2626]" label="违规总次数" value={stats.totalViolations} unit="次" />
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
@@ -426,8 +523,22 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
 
             {/* 最近训练 */}
             <div className="bg-white rounded-xl p-6 shadow-sm">
-              <h3 className="font-semibold text-[#1a1a1a] mb-4">最近训练记录</h3>
-              <RecordsTable records={records.slice(0, 5)} onDelete={handleDeleteRecord} simple />
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-[#1a1a1a]">最近训练记录</h3>
+                <button
+                  onClick={() => setActiveTab("records")}
+                  className="text-sm text-[#37B092] hover:text-[#2D9A7E] flex items-center gap-1"
+                >
+                  查看全部
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+              <RecordsTable
+                records={records.slice(0, 5)}
+                onDelete={handleDeleteRecord}
+                onView={(r) => setSelectedRecord(r)}
+                simple
+              />
             </div>
           </div>
         )}
@@ -466,9 +577,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                           setShowDeptDropdown(false);
                         }}
                         className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${
-                          deptFilter === dept
-                            ? "text-[#37B092] font-medium"
-                            : "text-[#333]"
+                          deptFilter === dept ? "text-[#37B092] font-medium" : "text-[#333]"
                         }`}
                       >
                         {dept}
@@ -483,6 +592,14 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
               </div>
 
               <button
+                onClick={handleExport}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#37B092] text-white text-sm hover:bg-[#2D9A7E] transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                导出 CSV
+              </button>
+
+              <button
                 onClick={handleClearAll}
                 className="px-4 py-2 rounded-lg border border-red-200 text-sm text-red-500 hover:bg-red-50 transition-colors"
               >
@@ -492,11 +609,20 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
 
             {/* 记录表格 */}
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-              <RecordsTable records={filteredRecords} onDelete={handleDeleteRecord} />
+              <RecordsTable
+                records={filteredRecords}
+                onDelete={handleDeleteRecord}
+                onView={(r) => setSelectedRecord(r)}
+              />
             </div>
           </div>
         )}
       </div>
+
+      {/* 详情弹窗 */}
+      {selectedRecord && (
+        <RecordDetail record={selectedRecord} onClose={() => setSelectedRecord(null)} />
+      )}
     </div>
   );
 }
@@ -535,10 +661,12 @@ function StatCard({
 function RecordsTable({
   records,
   onDelete,
+  onView,
   simple,
 }: {
   records: TrainingRecord[];
   onDelete: (id: string) => void;
+  onView: (record: TrainingRecord) => void;
   simple?: boolean;
 }) {
   return (
@@ -559,13 +687,19 @@ function RecordsTable({
         </thead>
         <tbody>
           {records.map((record) => (
-            <tr key={record.id} className="border-t border-[#eeeeee] hover:bg-gray-50">
+            <tr
+              key={record.id}
+              className="border-t border-[#eeeeee] hover:bg-gray-50 cursor-pointer"
+              onClick={() => onView(record)}
+            >
               <td className="px-4 py-3">
                 <div className="text-[#333]">{record.doctorName}</div>
                 <div className="text-xs text-[#999]">{record.doctorId}</div>
               </td>
               <td className="px-4 py-3 text-[#333]">{record.department}</td>
-              <td className="px-4 py-3 text-[#333] max-w-[160px] truncate">{record.caseName}</td>
+              <td className="px-4 py-3 text-[#333] max-w-[160px] truncate">
+                {record.caseName}
+              </td>
               <td className={`px-4 py-3 font-semibold ${getScoreColor(record.score)}`}>
                 {record.score}
               </td>
@@ -581,24 +715,29 @@ function RecordsTable({
               <td className="px-4 py-3 text-[#666]">{record.totalMessages} 轮</td>
               <td className="px-4 py-3">
                 <span
-                  className={
-                    record.violations > 0 ? "text-red-500" : "text-[#999]"
-                  }
+                  className={record.violations > 0 ? "text-red-500" : "text-[#999]"}
                 >
                   {record.violations} 次
                 </span>
               </td>
-              <td className="px-4 py-3 text-[#999] text-xs">
-                {formatDate(record.completedAt)}
-              </td>
+              <td className="px-4 py-3 text-[#999] text-xs">{formatDate(record.completedAt)}</td>
               {!simple && (
                 <td className="px-4 py-3">
-                  <button
-                    onClick={() => onDelete(record.id)}
-                    className="text-xs text-red-500 hover:text-red-600"
-                  >
-                    删除
-                  </button>
+                  <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      onClick={() => onView(record)}
+                      className="text-xs text-[#37B092] hover:text-[#2D9A7E] flex items-center gap-1"
+                    >
+                      <Eye className="w-3 h-3" />
+                      详情
+                    </button>
+                    <button
+                      onClick={() => onDelete(record.id)}
+                      className="text-xs text-red-500 hover:text-red-600"
+                    >
+                      删除
+                    </button>
+                  </div>
                 </td>
               )}
             </tr>
@@ -615,6 +754,232 @@ function RecordsTable({
           )}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+// 记录详情弹窗
+function RecordDetail({ record, onClose }: { record: TrainingRecord; onClose: () => void }) {
+  const [activeDetailTab, setActiveDetailTab] = useState<"basic" | "chat" | "evaluation">(
+    record.evaluationItems && record.evaluationItems.length > 0 ? "basic" : "basic"
+  );
+
+  return (
+    <div className="fixed inset-0 z-[110] bg-black/50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col">
+        {/* 顶部 */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#eeeeee] flex-shrink-0">
+          <div>
+            <h3 className="text-lg font-semibold text-[#1a1a1a]">训练记录详情</h3>
+            <p className="text-xs text-[#999] mt-0.5">
+              {record.doctorName} · {record.department} · {record.caseName}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          >
+            <X className="w-5 h-5 text-[#666]" />
+          </button>
+        </div>
+
+        {/* Tab */}
+        <div className="flex gap-1 px-6 border-b border-[#eeeeee] flex-shrink-0">
+          {[
+            { key: "basic", label: "基本信息", icon: FileText },
+            { key: "chat", label: "对话记录", icon: MessageSquare },
+            { key: "evaluation", label: "评估报告", icon: Award },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveDetailTab(tab.key as typeof activeDetailTab)}
+              className={`flex items-center gap-1.5 px-4 py-3 text-sm border-b-2 transition-colors ${
+                activeDetailTab === tab.key
+                  ? "border-[#37B092] text-[#37B092] font-medium"
+                  : "border-transparent text-[#666] hover:text-[#333]"
+              }`}
+            >
+              <tab.icon className="w-4 h-4" />
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* 内容 */}
+        <div className="flex-1 overflow-y-auto p-6">
+          {activeDetailTab === "basic" && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <InfoItem label="医生姓名" value={record.doctorName} />
+                <InfoItem label="医生工号" value={record.doctorId} />
+                <InfoItem label="科室" value={record.department} />
+                <InfoItem label="病例" value={record.caseName} />
+                <InfoItem label="得分" value={`${record.score} 分`} highlight />
+                <InfoItem label="等级" value={record.level} level={record.level} />
+                <InfoItem label="对话轮数" value={`${record.totalMessages} 轮`} />
+                <InfoItem label="违规次数" value={`${record.violations} 次`} warn={record.violations > 0} />
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <InfoItem label="训练时长" value={formatDuration(record.duration)} />
+                <InfoItem label="完成时间" value={formatDateFull(record.completedAt)} />
+                <InfoItem label="记录ID" value={record.id} />
+              </div>
+
+              {record.patientInfo && (
+                <div className="bg-gray-50 rounded-xl p-4">
+                  <h4 className="text-sm font-medium text-[#1a1a1a] mb-2">患者信息</h4>
+                  <p className="text-sm text-[#666] leading-relaxed">{record.patientInfo}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeDetailTab === "chat" && (
+            <div className="space-y-3">
+              {record.messages && record.messages.length > 0 ? (
+                record.messages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex ${msg.role === "doctor" ? "justify-end" : "justify-start"}`}
+                  >
+                    <div
+                      className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm ${
+                        msg.role === "doctor"
+                          ? "bg-[#37B092] text-white rounded-br-sm"
+                          : "bg-gray-100 text-[#333] rounded-bl-sm"
+                      }`}
+                    >
+                      <div className="text-xs opacity-60 mb-1">
+                        {msg.role === "doctor" ? "医生" : "患者"}
+                      </div>
+                      <div className="leading-relaxed whitespace-pre-wrap">{msg.content}</div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-12 text-[#999] text-sm">
+                  <MessageSquare className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                  暂无对话记录
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeDetailTab === "evaluation" && (
+            <div className="space-y-6">
+              {/* 总分展示 */}
+              <div className="bg-gradient-to-r from-[#37B092] to-[#2D9A7E] rounded-xl p-6 text-white">
+                <div className="text-sm opacity-80">综合得分</div>
+                <div className="text-5xl font-bold mt-1">{record.score}</div>
+                <div className="text-sm mt-2">
+                  等级：<span className="font-semibold">{record.level}</span>
+                </div>
+              </div>
+
+              {/* 评估总结 */}
+              {record.evaluationSummary && (
+                <div className="bg-gray-50 rounded-xl p-4">
+                  <h4 className="text-sm font-medium text-[#1a1a1a] mb-2">评估总结</h4>
+                  <p className="text-sm text-[#666] leading-relaxed">
+                    {record.evaluationSummary}
+                  </p>
+                </div>
+              )}
+
+              {/* 分项得分 */}
+              {record.evaluationItems && record.evaluationItems.length > 0 ? (
+                <div>
+                  <h4 className="text-sm font-medium text-[#1a1a1a] mb-3">分项评估</h4>
+                  <div className="space-y-3">
+                    {record.evaluationItems.map((item, idx) => {
+                      const pct = (item.score / item.maxScore) * 100;
+                      const color =
+                        pct >= 90
+                          ? "bg-[#16a34a]"
+                          : pct >= 80
+                          ? "bg-[#37B092]"
+                          : pct >= 70
+                          ? "bg-[#f59e0b]"
+                          : "bg-[#dc2626]";
+                      return (
+                        <div key={idx} className="bg-white border border-[#eeeeee] rounded-lg p-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm font-medium text-[#333]">{item.name}</span>
+                            <span className="text-sm font-semibold text-[#1a1a1a]">
+                              {item.score}/{item.maxScore}
+                            </span>
+                          </div>
+                          <div className="h-2 bg-gray-100 rounded-full overflow-hidden mb-2">
+                            <div
+                              className={`h-full ${color} rounded-full transition-all`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <p className="text-xs text-[#999] leading-relaxed">{item.comment}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-12 text-[#999] text-sm">
+                  <Award className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                  暂无评估数据
+                </div>
+              )}
+
+              {/* 违规记录 */}
+              {record.violations > 0 && (
+                <div className="bg-[#FFF1F0] border border-[#FFCCC7] rounded-xl p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <AlertTriangle className="w-4 h-4 text-red-500" />
+                    <h4 className="text-sm font-medium text-red-700">违规提醒</h4>
+                  </div>
+                  <p className="text-sm text-red-600">
+                    本次训练共检测到 <span className="font-semibold">{record.violations}</span> 次违规
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InfoItem({
+  label,
+  value,
+  highlight,
+  warn,
+  level,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+  warn?: boolean;
+  level?: string;
+}) {
+  return (
+    <div className="bg-gray-50 rounded-lg p-3">
+      <div className="text-xs text-[#999] mb-1">{label}</div>
+      {level ? (
+        <div className="text-sm font-semibold">
+          <span className={`inline-block px-2 py-0.5 rounded text-xs ${getLevelBg(level)}`}>
+            {value}
+          </span>
+        </div>
+      ) : (
+        <div
+          className={`text-sm font-semibold ${
+            highlight ? "text-[#37B092]" : warn ? "text-red-500" : "text-[#333]"
+          }`}
+        >
+          {value}
+        </div>
+      )}
     </div>
   );
 }

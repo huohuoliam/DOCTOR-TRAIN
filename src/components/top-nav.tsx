@@ -18,10 +18,12 @@ type TopNavProps = {
   onNavClick: (key: string) => void;
   showBackButton?: boolean;
   onBack?: () => void;
+  onAdminTrigger?: () => void;
 };
 
-export function TopNav({ onNavClick, showBackButton, onBack }: TopNavProps) {
+export function TopNav({ onNavClick, showBackButton, onBack, onAdminTrigger }: TopNavProps) {
   const [activeKey, setActiveKey] = useState<string>("training");
+  const [clickCount, setClickCount] = useState(0);
 
   // 监听滚动，更新当前激活项
   useEffect(() => {
@@ -52,6 +54,18 @@ export function TopNav({ onNavClick, showBackButton, onBack }: TopNavProps) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [showBackButton]);
 
+  // 隐藏入口：连续点击 Logo 5 次唤起运营后台
+  const handleLogoClick = () => {
+    const newCount = clickCount + 1;
+    setClickCount(newCount);
+    if (newCount >= 5 && onAdminTrigger) {
+      onAdminTrigger();
+      setClickCount(0);
+    }
+    // 2 秒后重置计数
+    setTimeout(() => setClickCount((c) => (c === newCount ? 0 : c)), 2000);
+  };
+
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 h-16 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
       <div className="max-w-6xl mx-auto h-full px-6 flex items-center justify-between">
@@ -68,7 +82,7 @@ export function TopNav({ onNavClick, showBackButton, onBack }: TopNavProps) {
               </svg>
             </button>
           )}
-          <div className="w-9 h-9 rounded-lg bg-[#37B092] flex items-center justify-center text-white font-bold text-sm">
+          <div className="w-9 h-9 rounded-lg bg-[#37B092] flex items-center justify-center text-white font-bold text-sm cursor-pointer" onClick={handleLogoClick}>
             JD
           </div>
           <span className="text-[#1a1a1a] font-semibold text-base">京东医生成长平台</span>
@@ -78,10 +92,11 @@ export function TopNav({ onNavClick, showBackButton, onBack }: TopNavProps) {
         <div className="flex items-center gap-1">
           {NAV_ITEMS.map((item) => {
             const isActive = activeKey === item.key && !showBackButton;
+            const handleClick = () => onNavClick(item.key);
             return (
               <button
                 key={item.key}
-                onClick={() => onNavClick(item.key)}
+                onClick={handleClick}
                 className={`px-4 py-2 text-sm rounded-lg transition-all duration-150 ${
                   isActive
                     ? "bg-[#37B092] text-white font-medium"

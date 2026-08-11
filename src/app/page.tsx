@@ -10,6 +10,7 @@ import { CaseSelectPanel } from "@/components/case-select-panel";
 import { TrainingChatPanel } from "@/components/training-chat-panel";
 import DermatologyTraining from "@/components/dermatology-training";
 import RespiratoryTraining from "@/components/respiratory-training";
+import { AdminPanel, saveTrainingRecord } from "@/components/admin-panel";
 
 // 妇科训练病例配置
 const GYNECOLOGY_CASES = [
@@ -44,6 +45,7 @@ export default function Home() {
   const [currentCaseIndex, setCurrentCaseIndex] = useState<number>(0);
   // 聊天记录缓存：key = "deptKey-caseIndex"
   const [chatHistory, setChatHistory] = useState<ChatHistoryMap>({});
+  const [showAdmin, setShowAdmin] = useState(false);
 
   // 锚点引用
   const trainingRef = useRef<HTMLDivElement>(null);
@@ -235,12 +237,13 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#f5f5f5]">
-      <TopNav onNavClick={handleNavClick} showBackButton={viewMode !== "main"} onBack={handleBackToList} />
+      <TopNav onNavClick={handleNavClick} showBackButton={viewMode !== "main"} onBack={handleBackToList} onAdminTrigger={() => setShowAdmin(true)} />
       {viewMode === "main" ? (
         renderMainPage()
       ) : (
         <main className="pt-16 pb-12">{renderSubPage()}</main>
       )}
+      {showAdmin && <AdminPanel onClose={() => setShowAdmin(false)} />}
     </div>
   );
 }

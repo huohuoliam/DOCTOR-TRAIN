@@ -30,6 +30,7 @@ import {
   ScanLine,
 } from "lucide-react";
 import { departments, type PatientCase } from "@/lib/respiratory-cases";
+import { saveTrainingRecord } from "./admin-panel";
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Wind,
@@ -80,6 +81,9 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
   const [selectedDept, setSelectedDept] = useState<string>(departments[0].id);
   const [doctorName, setDoctorName] = useState("");
   const [nameSubmitted, setNameSubmitted] = useState(false);
+  const [doctorId, setDoctorId] = useState("");
+  const [startTime, setStartTime] = useState(0);
+  const [violationCount, setViolationCount] = useState(0);
 
   // Chat state
   const [currentCase, setCurrentCase] = useState<PatientCase | null>(null);
@@ -116,6 +120,8 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
     setIsSuspended(false);
     setEvaluation(null);
     setEvalItemsLoaded(0);
+    setStartTime(Date.now());
+    setViolationCount(0);
     setView("chat");
   };
 
@@ -170,6 +176,7 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
       const viData = await viRes.json();
       if (viData.violation) {
         setViolation(viData.violation);
+        setViolationCount((prev) => prev + 1);
         if (viData.violation.severity === "severe") {
           setIsSuspended(true);
           setIsLoading(false);
@@ -263,6 +270,9 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
     setEvaluation(null);
     setEvalItemsLoaded(0);
 
+    let finalScore = 0;
+    let finalLevel = "";
+
     try {
       const res = await fetch("/api/respiratory/chat", {
         method: "POST",
@@ -286,7 +296,6 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
       const decoder = new TextDecoder();
       let buffer = "";
       let items: EvaluationItem[] = [];
-      let totalScore = 0;
       let summary = "";
       let level = "";
 
@@ -304,17 +313,18 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
               const data = JSON.parse(line.slice(6));
               if (data.type === "item" && data.item) {
                 items.push(data.item);
-                totalScore += data.item.score;
+                finalScore += data.item.score;
                 setEvalItemsLoaded(items.length);
                 setEvaluation({
                   items: [...items],
-                  totalScore,
+                  totalScore: finalScore,
                   summary,
                   level,
                 });
               } else if (data.type === "summary") {
                 summary = data.summary;
                 level = data.level;
+                finalLevel = data.level;
                 setEvaluation((prev) =>
                   prev ? { ...prev, summary, level } : prev
                 );
@@ -329,6 +339,20 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
       console.error("评估失败:", error);
     } finally {
       setIsEvaluating(false);
+      // 保存训练记录
+      if (finalScore > 0) {
+        saveTrainingRecord({
+          doctorName: doctorName || "未命名医生",
+          doctorId: doctorId || "unknown",
+          department: "呼吸内科",
+          caseName: currentCase?.patientProfile?.complaint || currentCase?.title || "未知病例",
+          score: finalScore,
+          level: finalLevel || "未评估",
+          totalMessages: messages.length,
+          duration: Math.floor((Date.now() - startTime) / 1000),
+          violations: violationCount,
+        });
+      }
     }
   };
 
@@ -391,27 +415,38 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
               <p className="text-sm text-slate-500 text-center max-w-md mb-6">
                 请输入您的姓名后开始训练，系统将为您生成个性化的评估报告
               </p>
-              <div className="flex items-center gap-3 w-full max-w-sm">
-                <input
-                  type="text"
-                  value={doctorName}
-                  onChange={(e) => setDoctorName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      if (doctorName.trim()) setNameSubmitted(true);
-                    }
-                  }}
-                  placeholder="请输入医生姓名"
-                  className="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
-                  autoFocus
-                />
-                <button
-                  onClick={() => doctorName.trim() && setNameSubmitted(true)}
-                  disabled={!doctorName.trim()}
-                  className="px-5 py-2.5 rounded-lg bg-[#0F766E] hover:bg-[#0D6B63] text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  进入训练
-                </button>
+              <div className="w-full max-w-sm space-y-3">
+                <div className="flex items-center gap-3">
+                  <input
+                    type="text"
+                    value={doctorName}
+                    onChange={(e) => setDoctorName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        if (doctorName.trim()) setNameSubmitted(true);
+                      }
+                    }}
+                    placeholder="请输入医生姓名"
+                    className="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
+                    autoFocus
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="text"
+                    value={doctorId}
+                    onChange={(e) => setDoctorId(e.target.value)}
+                    placeholder="请输入医生工号（选填）"
+                    className="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
+                  />
+                  <button
+                    onClick={() => doctorName.trim() && setNameSubmitted(true)}
+                    disabled={!doctorName.trim()}
+                    className="px-5 py-2.5 rounded-lg bg-[#0F766E] hover:bg-[#0D6B63] text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    进入训练
+                  </button>
+                </div>
               </div>
             </div>
           ) : (

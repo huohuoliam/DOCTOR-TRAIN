@@ -79,9 +79,11 @@ interface EvaluationReport {
 export default function RespiratoryTraining({
   onBack,
   initialDeptId,
+  singleMode = false,
 }: {
   onBack: () => void;
   initialDeptId?: string;
+  singleMode?: boolean;
 }) {
   const [view, setView] = useState<ViewType>("home");
   const [selectedDept, setSelectedDept] = useState<string>(
@@ -463,56 +465,66 @@ export default function RespiratoryTraining({
             <>
               {/* Stats */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-                <StatCard icon={Users} label="训练科室" value={`${departments.length}个`} />
+                <StatCard
+                  icon={Users}
+                  label="训练科室"
+                  value={singleMode ? "1个" : `${departments.length}个`}
+                />
                 <StatCard
                   icon={Stethoscope}
                   label="模拟病例"
-                  value={`${departments.reduce((a, d) => a + d.cases.length, 0)}个`}
+                  value={
+                    singleMode
+                      ? `${currentDept.cases.length}个`
+                      : `${departments.reduce((a, d) => a + d.cases.length, 0)}个`
+                  }
                 />
                 <StatCard icon={Clock} label="建议时长" value="15-30分钟" />
                 <StatCard icon={GraduationCap} label="训练模式" value="AI对话" />
               </div>
 
-              <div className="flex flex-col lg:flex-row gap-6">
+              <div className={`flex flex-col gap-6 ${singleMode ? "" : "lg:flex-row"}`}>
                 {/* Department Sidebar */}
-                <div className="lg:w-64 shrink-0">
-                  <h2 className="text-sm font-medium text-slate-500 mb-3 px-1">
-                    选择科室
-                  </h2>
-                  <div className="flex lg:flex-col gap-2 overflow-x-auto pb-2 lg:pb-0">
-                    {departments.map((dept) => {
-                      const Icon = iconMap[dept.icon] ?? Stethoscope;
-                      const isActive = dept.id === selectedDept;
-                      return (
-                        <button
-                          key={dept.id}
-                          onClick={() => setSelectedDept(dept.id)}
-                          className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-all duration-200 text-left whitespace-nowrap lg:whitespace-normal
-                            ${isActive
-                              ? "bg-[#0F766E] text-white border-[#0F766E] shadow-md shadow-teal-700/20"
-                              : "bg-white text-slate-700 border-slate-200 hover:border-[#0F766E]/30 hover:bg-teal-50/50"
-                            }`}
-                        >
-                          <Icon
-                            className={`w-5 h-5 shrink-0 ${
-                              isActive ? "text-white" : "text-[#0F766E]"
-                            }`}
-                          />
-                          <div>
-                            <div className="font-medium text-sm">{dept.name}</div>
-                            <div
-                              className={`text-xs ${
-                                isActive ? "text-teal-100" : "text-slate-400"
+                {!singleMode && (
+                  <div className="lg:w-64 shrink-0">
+                    <h2 className="text-sm font-medium text-slate-500 mb-3 px-1">
+                      选择科室
+                    </h2>
+                    <div className="flex lg:flex-col gap-2 overflow-x-auto pb-2 lg:pb-0">
+                      {departments.map((dept) => {
+                        const Icon = iconMap[dept.icon] ?? Stethoscope;
+                        const isActive = dept.id === selectedDept;
+                        return (
+                          <button
+                            key={dept.id}
+                            onClick={() => setSelectedDept(dept.id)}
+                            className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-all duration-200 text-left whitespace-nowrap lg:whitespace-normal
+                              ${isActive
+                                ? "bg-[#0F766E] text-white border-[#0F766E] shadow-md shadow-teal-700/20"
+                                : "bg-white text-slate-700 border-slate-200 hover:border-[#0F766E]/30 hover:bg-teal-50/50"
                               }`}
-                            >
-                              {dept.cases.length}个病例
+                          >
+                            <Icon
+                              className={`w-5 h-5 shrink-0 ${
+                                isActive ? "text-white" : "text-[#0F766E]"
+                              }`}
+                            />
+                            <div>
+                              <div className="font-medium text-sm">{dept.name}</div>
+                              <div
+                                className={`text-xs ${
+                                  isActive ? "text-teal-100" : "text-slate-400"
+                                }`}
+                              >
+                                {dept.cases.length}个病例
+                              </div>
                             </div>
-                          </div>
-                        </button>
-                      );
-                    })}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Cases Grid */}
                 <div className="flex-1">

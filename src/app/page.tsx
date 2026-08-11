@@ -145,6 +145,7 @@ export default function Home() {
         <RespiratoryTraining
           onBack={handleBackToList}
           initialDeptId={currentDeptKey}
+          singleMode
         />
       );
     }

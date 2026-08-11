@@ -53,7 +53,8 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
   const streamResponse = useCallback(
     async (
       chatMessages: Array<{ role: "user" | "assistant"; content: string }>,
-      action: "chat" | "evaluate"
+      action: "chat" | "evaluate",
+      caseId?: string
     ): Promise<string> => {
       setIsStreaming(true);
       abortControllerRef.current = new AbortController();
@@ -79,7 +80,7 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
         const response = await fetch(url, {
           method,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ caseId: selectedCase?.id, messages: chatMessages, action }),
+          body: JSON.stringify({ caseId: caseId || selectedCase?.id, messages: chatMessages, action }),
           signal: abortControllerRef.current.signal,
         });
 
@@ -176,9 +177,14 @@ export default function RespiratoryTraining({ onBack }: { onBack: () => void }) 
     setDeductionCount(0);
     setEvaluation(null);
 
-    // 发送初始消息获取患者主诉
-    const initialMessages = [{ role: "user" as const, content: "开始" }];
-    await streamResponse(initialMessages, "chat");
+    // 直接添加患者首条消息
+    const patientMsg: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      role: "patient",
+      content: `医生您好，我${caseInfo.patientProfile.complaint || "不舒服好几天了"}，想请您看看是怎么回事。`,
+      timestamp: Date.now().toString(),
+    };
+    setMessages([patientMsg]);
   };
 
   // 发送消息

@@ -355,34 +355,54 @@ export default function RespiratoryTraining({
         finalLevel = levelMatch[1];
       }
 
-      // 提取扣分项作为评估细则
-      const deductionRegex = /[-•]\s*(.+?)[—\-–]\s*(\d+)分/g;
+      // 1. 尝试从"得分逻辑"里提取扣分项（格式：- [描述] [—\-–] [分值]分）
+      const deductionRegex = /[-•]\s*(.+?)[—\-–]\s*(-?\d+)\s*分/g;
       let match;
       while ((match = deductionRegex.exec(fullReport)) !== null) {
+        const desc = match[1].trim();
         const points = parseInt(match[2], 10);
-        const criterion = match[1].trim();
-        parsedItems.push({
-          criterion,
-          score: Math.max(0, 10 - points),
-          maxScore: 10,
-          opinion: "",
-          suggestion: "",
-        });
-      }
-
-      // 如果没解析出扣分项，就把报告作为一个整体项
-      if (parsedItems.length === 0 && totalScore > 0) {
-        // 10项均分
-        const perItem = Math.floor(totalScore / 10);
-        for (let i = 0; i < 10; i++) {
+        // 只提取有明确扣分的（分值为正数表示扣了多少分）
+        if (points > 0 && desc.length < 60) {
           parsedItems.push({
-            criterion: `评估维度 ${i + 1}`,
-            score: perItem,
+            criterion: desc,
+            score: Math.max(0, 10 - points),
             maxScore: 10,
-            opinion: "",
-            suggestion: "",
+            opinion: "存在不足",
+            suggestion: desc,
           });
         }
+      }
+
+      // 2. 如果没解析出扣分项，从"核心问题诊断"里提取问题点
+      if (parsedItems.length === 0) {
+        const problemSection = fullReport.match(/💡\s*核心问题诊断\n([\s\S]*?)(?=\n🚀|\n‼️|\n##|$)/);
+        if (problemSection) {
+          const problemLines = problemSection[1]
+            .split(/\n/)
+            .map((l) => l.trim())
+            .filter((l) => l.length > 5 && /^[①②③④⑤⑥⑦⑧⑨⑩\d\.\-]/.test(l));
+          problemLines.slice(0, 6).forEach((line, i) => {
+            const cleanLine = line.replace(/^[①②③④⑤⑥⑦⑧⑨⑩\d\.\-\s]+/, "").trim();
+            parsedItems.push({
+              criterion: cleanLine.slice(0, 30) + (cleanLine.length > 30 ? "..." : ""),
+              score: Math.max(0, 10 - Math.ceil((i + 1) * 1.5)),
+              maxScore: 10,
+              opinion: "需改进",
+              suggestion: cleanLine,
+            });
+          });
+        }
+      }
+
+      // 3. 兜底：如果还是没有，显示整体评估
+      if (parsedItems.length === 0 && totalScore > 0) {
+        parsedItems.push({
+          criterion: "综合服务质量",
+          score: totalScore,
+          maxScore: 100,
+          opinion: finalLevel || "",
+          suggestion: "详见下方完整评估报告",
+        });
       }
 
       setEvaluation({
@@ -701,7 +721,7 @@ export default function RespiratoryTraining({
 
               {/* Eval Items */}
               <div className="bg-white rounded-xl border border-slate-200 p-5">
-                <h3 className="font-semibold text-slate-800 mb-4">评估细则</h3>
+                <h3 className="font-semibold text-slate-800 mb-4">问题与扣分项</h3>
                 <div className="space-y-4">
                   {evaluation
                     ? evaluation.items.map((item, i) => (
@@ -768,10 +788,10 @@ export default function RespiratoryTraining({
               {/* Summary */}
               {evaluation?.summary && (
                 <div className="bg-white rounded-xl border border-slate-200 p-5">
-                  <h3 className="font-semibold text-slate-800 mb-3">总体评价</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    {evaluation.summary}
-                  </p>
+                  <h3 className="font-semibold text-slate-800 mb-3">完整评估报告</h3>
+                  <div className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
+                    {evaluation.summary.replace(/^系统：📊\s*/, "")}
+                  </div>
                 </div>
               )}
 

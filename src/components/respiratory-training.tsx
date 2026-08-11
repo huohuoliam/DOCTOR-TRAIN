@@ -785,15 +785,96 @@ export default function RespiratoryTraining({
                 </div>
               </div>
 
-              {/* Summary */}
-              {evaluation?.summary && (
-                <div className="bg-white rounded-xl border border-slate-200 p-5">
-                  <h3 className="font-semibold text-slate-800 mb-3">完整评估报告</h3>
-                  <div className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
-                    {evaluation.summary.replace(/^系统：📊\s*/, "")}
+              {/* Summary / Full Report */}
+              {evaluation?.summary && (() => {
+                // 解析报告章节
+                const sections: { title: string; icon: string; content: string; type: "default" | "success" | "warning" | "info" }[] = [];
+                const raw = evaluation.summary.replace(/^系统：📊\s*/, "");
+                
+                // 章节提取规则
+                const sectionDefs = [
+                  { pattern: /🎯\s*患者画像/, icon: "🎯", type: "info" as const },
+                  { pattern: /综合得分|💯\s*综合得分/, icon: "💯", type: "success" as const },
+                  { pattern: /得分逻辑|📝\s*得分逻辑/, icon: "📝", type: "default" as const },
+                  { pattern: /表现评级|🏆\s*表现评级/, icon: "🏆", type: "success" as const },
+                  { pattern: /核心问题诊断|💡\s*核心问题诊断/, icon: "💡", type: "warning" as const },
+                  { pattern: /个性化提升指导|🚀\s*个性化提升指导/, icon: "🚀", type: "info" as const },
+                  { pattern: /‼️\s*严重违规提醒/, icon: "‼️", type: "warning" as const },
+                ];
+
+                let remaining = raw;
+                for (const def of sectionDefs) {
+                  const match = remaining.match(def.pattern);
+                  if (match) {
+                    // 找到下一个章节的位置
+                    const startIdx = match.index! + match[0].length;
+                    const rest = remaining.slice(startIdx);
+                    
+                    // 找下一个已知章节
+                    let endIdx = rest.length;
+                    for (const nextDef of sectionDefs) {
+                      if (nextDef.pattern === def.pattern) continue;
+                      const nextMatch = rest.match(nextDef.pattern);
+                      if (nextMatch && nextMatch.index! < endIdx) {
+                        endIdx = nextMatch.index!;
+                      }
+                    }
+                    
+                    const content = rest.slice(0, endIdx).trim();
+                    if (content) {
+                      const title = match[0].replace(/[🎯💯📝🏆💡🚀‼️]/g, "").trim();
+                      sections.push({ title, icon: def.icon, content, type: def.type });
+                    }
+                    remaining = remaining.slice(startIdx + endIdx);
+                  }
+                }
+
+                // 如果没解析出章节，回退到原文展示
+                if (sections.length === 0) {
+                  return (
+                    <div className="bg-white rounded-xl border border-slate-200 p-5">
+                      <h3 className="font-semibold text-slate-800 mb-3">完整评估报告</h3>
+                      <div className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
+                        {raw}
+                      </div>
+                    </div>
+                  );
+                }
+
+                const typeStyles = {
+                  default: "bg-white border-slate-200",
+                  success: "bg-emerald-50 border-emerald-200",
+                  warning: "bg-amber-50 border-amber-200",
+                  info: "bg-sky-50 border-sky-200",
+                };
+
+                const typeTitleStyles = {
+                  default: "text-slate-700",
+                  success: "text-emerald-700",
+                  warning: "text-amber-800",
+                  info: "text-sky-700",
+                };
+
+                return (
+                  <div className="space-y-3">
+                    <h3 className="font-semibold text-slate-800">完整评估报告</h3>
+                    {sections.map((section, idx) => (
+                      <div
+                        key={idx}
+                        className={`rounded-xl border p-4 ${typeStyles[section.type]}`}
+                      >
+                        <h4 className={`text-sm font-semibold mb-2 ${typeTitleStyles[section.type]}`}>
+                          <span className="mr-1">{section.icon}</span>
+                          {section.title}
+                        </h4>
+                        <div className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
+                          {section.content}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Action buttons */}
               <div className="flex gap-3 pb-4">

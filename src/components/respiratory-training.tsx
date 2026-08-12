@@ -29,6 +29,7 @@ import {
   Pill,
   TestTube,
   ScanLine,
+  MessageCircle,
 } from "lucide-react";
 import { departments, type PatientCase } from "@/lib/respiratory-cases";
 import { saveTrainingRecord } from "./admin-panel";
@@ -939,7 +940,30 @@ export default function RespiratoryTraining({
             // Chat messages
             <>
               <div className="flex-1 overflow-y-auto pr-2 space-y-4">
-                {messages.map((msg, i) => (
+                {currentCase && (currentCase as any).botId && messages.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full py-10 sm:py-16 text-center">
+                    <div className="w-16 h-16 rounded-full bg-teal-50 flex items-center justify-center mb-4">
+                      <MessageCircle className="w-8 h-8 text-teal-600" />
+                    </div>
+                    <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-2">
+                      医生您好，我是 AI 患者
+                    </h3>
+                    <p className="text-sm text-slate-500 mb-6 max-w-xs">
+                      您可以点击下方「开始」和我开始对话，我将模拟真实患者与您进行问诊训练。
+                    </p>
+                    <button
+                      onClick={() => {
+                        setInputValue("开始");
+                        setTimeout(() => sendMessage(), 0);
+                      }}
+                      className="px-8 py-2.5 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
+                    >
+                      开始
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {messages.map((msg, i) => (
                   <div
                     key={i}
                     className={`flex ${
@@ -965,6 +989,8 @@ export default function RespiratoryTraining({
                   </div>
                 )}
                 <div ref={messagesEndRef} />
+                </>
+                )}
               </div>
 
               {/* Violation suspended overlay */}

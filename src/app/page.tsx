@@ -10,6 +10,7 @@ import { CaseSelectPanel } from "@/components/case-select-panel";
 import { TrainingChatPanel } from "@/components/training-chat-panel";
 import DermatologyTraining from "@/components/dermatology-training";
 import RespiratoryTraining from "@/components/respiratory-training";
+import { gyn2Departments } from "@/lib/gynecology2-cases";
 import { AdminPanel, saveTrainingRecord } from "@/components/admin-panel";
 
 // 妇科训练病例配置
@@ -138,14 +139,16 @@ export default function Home() {
       );
     }
 
-    // 呼吸内科/耳鼻咽喉科/眼科/感染内科：复用同一套训练组件，通过科室ID区分
-    const sharedTrainingDepts = ["respiratory", "ent", "ophthalmology", "infectious"];
+    // 呼吸内科/耳鼻咽喉科/眼科/感染内科/妇科2：复用同一套训练组件，通过科室ID和数据源区分
+    const sharedTrainingDepts = ["respiratory", "ent", "ophthalmology", "infectious", "gynecology2"];
     if (viewMode === "case" && sharedTrainingDepts.includes(currentDeptKey)) {
+      const deptData = currentDeptKey === "gynecology2" ? gyn2Departments : undefined;
       return (
         <RespiratoryTraining
           onBack={handleBackToList}
           initialDeptId={currentDeptKey}
           singleMode
+          deptData={deptData}
         />
       );
     }

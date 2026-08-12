@@ -81,16 +81,20 @@ export default function RespiratoryTraining({
   onBack,
   initialDeptId,
   singleMode = false,
+  deptData,
 }: {
   onBack: () => void;
   initialDeptId?: string;
   singleMode?: boolean;
+  deptData?: any[];
 }) {
+  const deptList = deptData || departments;
+
   const [view, setView] = useState<ViewType>("home");
   const [selectedDept, setSelectedDept] = useState<string>(
-    initialDeptId && departments.find((d) => d.id === initialDeptId)
+    initialDeptId && deptList.find((d) => d.id === initialDeptId)
       ? initialDeptId
-      : departments[0].id
+      : deptList[0].id
   );
   const [doctorName, setDoctorName] = useState("");
   const [nameSubmitted, setNameSubmitted] = useState(false);
@@ -113,7 +117,7 @@ export default function RespiratoryTraining({
   const [evaluation, setEvaluation] = useState<EvaluationReport | null>(null);
   const [evalItemsLoaded, setEvalItemsLoaded] = useState(0);
 
-  const currentDept = departments.find((d) => d.id === selectedDept) ?? departments[0];
+  const currentDept = deptList.find((d) => d.id === selectedDept) ?? deptList[0];
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -419,7 +423,7 @@ export default function RespiratoryTraining({
       setIsEvaluating(false);
       // 保存训练记录
       if (finalScore > 0 && currentCase) {
-        const currentDeptForRecord = departments.find((d) => d.id === selectedDept) || departments[0];
+        const currentDeptForRecord = deptList.find((d) => d.id === selectedDept) || deptList[0];
         saveTrainingRecord({
           doctorName: doctorName || "未命名医生",
           doctorId: doctorId || "unknown",
@@ -535,7 +539,7 @@ export default function RespiratoryTraining({
                 <StatCard
                   icon={Users}
                   label="训练科室"
-                  value={singleMode ? "1个" : `${departments.length}个`}
+                  value={singleMode ? "1个" : `${deptList.length}个`}
                 />
                 <StatCard
                   icon={Stethoscope}
@@ -543,7 +547,7 @@ export default function RespiratoryTraining({
                   value={
                     singleMode
                       ? `${currentDept.cases.length}个`
-                      : `${departments.reduce((a, d) => a + d.cases.length, 0)}个`
+                      : `${deptList.reduce((a, d) => a + d.cases.length, 0)}个`
                   }
                 />
                 <StatCard icon={Clock} label="建议时长" value="15-30分钟" />
@@ -558,7 +562,7 @@ export default function RespiratoryTraining({
                       选择科室
                     </h2>
                     <div className="flex lg:flex-col gap-2 overflow-x-auto pb-2 lg:pb-0">
-                      {departments.map((dept) => {
+                      {deptList.map((dept) => {
                         const Icon = iconMap[dept.icon] ?? Stethoscope;
                         const isActive = dept.id === selectedDept;
                         return (
@@ -608,7 +612,7 @@ export default function RespiratoryTraining({
                   </div>
 
                   <div className="grid sm:grid-cols-2 gap-4">
-                    {currentDept.cases.map((caseItem) => (
+                    {currentDept.cases.map((caseItem: any) => (
                       <CaseCard
                         key={caseItem.id}
                         caseItem={caseItem}

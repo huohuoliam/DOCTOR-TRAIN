@@ -149,12 +149,12 @@ export default function RespiratoryTraining({
   };
 
   const quickActions = [
-    { label: "开具处方", template: "【开具处方】\n诊断：\n药品：\n用法用量：" },
-    { label: "开检验单", template: "【开检验单】\n检验项目：\n1. \n2. " },
-    { label: "开检查单", template: "【开检查单】\n检查项目：\n1. \n2. " },
-    { label: "开健康指导", template: "【健康指导】\n根据您的情况，给您以下建议：\n1. \n2. \n3. " },
-    { label: "转诊", template: "【转诊建议】\n根据您的情况，建议您转诊至XX科进一步诊治。" },
-    { label: "结束问诊", template: "感谢您的咨询，祝您早日康复！有问题随时联系。" },
+    { label: "开具处方", icon: Pill, template: "【开具处方】\n诊断：\n药品：\n用法用量：" },
+    { label: "开检验单", icon: TestTube, template: "【开检验单】\n检验项目：\n1. \n2. " },
+    { label: "开检查单", icon: ScanLine, template: "【开检查单】\n检查项目：\n1. \n2. " },
+    { label: "健康指导", icon: HeartHandshake, template: "【健康指导】\n根据您的情况，给您以下建议：\n1. \n2. \n3. " },
+    { label: "转诊", icon: LogOut, template: "【转诊建议】\n根据您的情况，建议您转诊至XX科进一步诊治。" },
+    { label: "结束问诊", icon: Stethoscope, template: "感谢您的咨询，祝您早日康复！有问题随时联系。" },
   ];
 
   const handleQuickAction = (template: string) => {
@@ -990,27 +990,29 @@ export default function RespiratoryTraining({
               {/* Quick Action Bar */}
               <div className="pt-2 sm:pt-3 border-t border-slate-200 mt-2 sm:mt-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
-                    {quickActions.map((action) => (
-                      <button
-                        key={action.label}
-                        onClick={() => handleQuickAction(action.template)}
-                        disabled={isLoading || isSuspended || isEvaluating}
-                        className="flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                        <span className="hidden sm:inline">{action.label}</span>
-                      </button>
-                    ))}
+                  <div className="flex flex-wrap gap-1 sm:gap-2">
+                    {quickActions.map((action) => {
+                      const Icon = action.icon;
+                      return (
+                        <button
+                          key={action.label}
+                          onClick={() => handleQuickAction(action.template)}
+                          disabled={isLoading || isSuspended || isEvaluating}
+                          className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1 px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-w-[52px] sm:min-w-0"
+                        >
+                          <Icon className="w-4 h-4 sm:w-4 sm:h-4" />
+                          <span>{action.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                   <button
                     onClick={handleEndTraining}
                     disabled={isLoading || isEvaluating || isSuspended}
-                    className="flex items-center gap-1 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-amber-700 bg-amber-50 border border-amber-300 hover:bg-amber-100 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                    className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1 px-2 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-sm font-medium text-amber-700 bg-amber-50 border border-amber-300 hover:bg-amber-100 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-w-[52px] sm:min-w-0 whitespace-normal"
                   >
-                    <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    <span className="hidden sm:inline">{isEvaluating ? "评估中..." : "结束并评估"}</span>
-                    <span className="sm:hidden">{isEvaluating ? "评估中" : "结束"}</span>
+                    <ClipboardList className="w-4 h-4" />
+                    <span>{isEvaluating ? "评估中" : "结束评估"}</span>
                   </button>
                 </div>
               </div>

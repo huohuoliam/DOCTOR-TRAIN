@@ -188,7 +188,7 @@ export default function Home() {
 
   // 主页面（单页纵向滚动）
   const renderMainPage = () => (
-    <div className="pt-16">
+    <div className="pt-14 sm:pt-16">
       {/* Banner */}
       <div
         className="w-full py-16 text-center"
@@ -244,7 +244,7 @@ export default function Home() {
       {viewMode === "main" ? (
         renderMainPage()
       ) : (
-        <main className="pt-16 pb-12">{renderSubPage()}</main>
+        <main className="pt-14 sm:pt-16 pb-12">{renderSubPage()}</main>
       )}
       {showAdmin && <AdminPanel onClose={() => setShowAdmin(false)} />}
     </div>

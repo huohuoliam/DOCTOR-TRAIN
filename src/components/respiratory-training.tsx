@@ -719,11 +719,11 @@ export default function RespiratoryTraining({
               </div>
 
               {/* Score Overview */}
-              <div className="bg-gradient-to-br from-[#0F766E] to-[#0D6B63] rounded-xl p-6 text-white">
+              <div className="bg-gradient-to-br from-[#0F766E] to-[#0D6B63] rounded-xl p-4 sm:p-6 text-white">
                 <div className="text-sm opacity-80 mb-1">综合得分</div>
-                <div className="text-5xl font-bold mb-1">
+                <div className="text-4xl sm:text-5xl font-bold mb-1">
                   {evaluation?.totalScore ?? "--"}
-                  <span className="text-2xl font-normal opacity-70">/100</span>
+                  <span className="text-xl sm:text-2xl font-normal opacity-70">/100</span>
                 </div>
                 <div className="text-sm opacity-90">
                   等级：{evaluation?.level || "评估中..."}
@@ -988,28 +988,29 @@ export default function RespiratoryTraining({
               )}
 
               {/* Quick Action Bar */}
-              <div className="pt-3 border-t border-slate-200 mt-3">
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2 flex-wrap">
+              <div className="pt-2 sm:pt-3 border-t border-slate-200 mt-2 sm:mt-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
                     {quickActions.map((action) => (
                       <button
                         key={action.label}
                         onClick={() => handleQuickAction(action.template)}
                         disabled={isLoading || isSuspended || isEvaluating}
-                        className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        className="flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       >
-                        <FileText className="w-4 h-4" />
-                        {action.label}
+                        <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                        <span className="hidden sm:inline">{action.label}</span>
                       </button>
                     ))}
                   </div>
                   <button
                     onClick={handleEndTraining}
                     disabled={isLoading || isEvaluating || isSuspended}
-                    className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-amber-700 bg-amber-50 border border-amber-300 hover:bg-amber-100 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="flex items-center gap-1 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-amber-700 bg-amber-50 border border-amber-300 hover:bg-amber-100 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
                   >
-                    <FileText className="w-4 h-4" />
-                    {isEvaluating ? "评估中..." : "结束并评估"}
+                    <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span className="hidden sm:inline">{isEvaluating ? "评估中..." : "结束并评估"}</span>
+                    <span className="sm:hidden">{isEvaluating ? "评估中" : "结束"}</span>
                   </button>
                 </div>
               </div>

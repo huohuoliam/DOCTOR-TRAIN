@@ -16,19 +16,28 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const { messages, userId, dept, caseIndex, action = "chat" } = await req.json();
+    const { messages, userId, dept, caseIndex, caseId, action = "chat" } = await req.json();
 
     // 在所有科室中查找目标病例
     let targetCase: any = null;
     let targetDept: any = null;
 
     const allDepartments = [...departments, ...gyn2Departments];
-    for (const deptItem of allDepartments) {
-      const found = deptItem.cases.find((c: any) => c.id === caseIndex);
-      if (found) {
-        targetCase = found;
-        targetDept = deptItem;
-        break;
+    if (dept && caseIndex !== undefined) {
+      // 通过科室 + 索引查找
+      targetDept = allDepartments.find((d: any) => d.id === dept) || null;
+      if (targetDept) {
+        targetCase = targetDept.cases[caseIndex as number] || null;
+      }
+    } else if (caseId) {
+      // 通过病例ID查找
+      for (const deptItem of allDepartments) {
+        const found = deptItem.cases.find((c: any) => c.id === caseId);
+        if (found) {
+          targetCase = found;
+          targetDept = deptItem;
+          break;
+        }
       }
     }
 
@@ -211,37 +220,16 @@ ${dialogueText}
             const botId = targetCase.botId;
             const token = process.env.COZE_WORKLOAD_API_TOKEN || "";
 
-            // 转换消息格式：user/assistant -> user/assistant（扣子 Bot 兼容）
-            const botMessages = messages.map((m: any) => ({
+            if (!token) {
+              throw new Error("API Token 未配置");
+            }
+
+            // 转换消息格式并直接作为 additional_messages
+            const additionalMessages = (messages || []).map((m: any) => ({
               role: m.role === "user" ? "user" : "assistant",
               content: m.content,
               content_type: "text",
             }));
-
-            // 第一条消息携带患者信息作为上下文
-            let firstAdditionalMsg: any = null;
-            if (botMessages.length === 1 && botMessages[0].role === "user") {
-              const patientInfo = targetCase.patientProfile
-                ? `【患者信息】${targetCase.patientProfile.age}岁${targetCase.patientProfile.gender}性，${targetCase.patientProfile.complaint}。${targetCase.patientProfile.background || ""}\n\n请你扮演这个患者，和我进行问诊对话。`
-                : targetCase.title || "请开始问诊";
-
-              firstAdditionalMsg = {
-                role: "user",
-                content: patientInfo + "\n\n" + botMessages[0].content,
-                content_type: "text",
-              };
-            }
-
-            const additionalMessages = firstAdditionalMsg
-              ? [firstAdditionalMsg]
-              : botMessages.length > 0
-              ? [botMessages[botMessages.length - 1]]
-              : [];
-
-            // 历史消息（除最后一条外）
-            const historyMessages = firstAdditionalMsg
-              ? []
-              : botMessages.slice(0, -1);
 
             const body = JSON.stringify({
               bot_id: botId,
@@ -272,39 +260,39 @@ ${dialogueText}
 
             const decoder = new TextDecoder();
             let buffer = "";
+            let currentEvent = "";
 
             while (true) {
               const { done, value } = await reader.read();
               if (done) break;
 
               buffer += decoder.decode(value, { stream: true });
-              const lines = buffer.split("\n");
-              buffer = lines.pop() || "";
 
-              for (const line of lines) {
-                if (line.startsWith("data:")) {
+              // 按行解析 SSE
+              let lineEndIndex: number;
+              while ((lineEndIndex = buffer.indexOf("\n")) !== -1) {
+                const line = buffer.slice(0, lineEndIndex);
+                buffer = buffer.slice(lineEndIndex + 1);
+
+                if (line.startsWith("event:")) {
+                  currentEvent = line.slice(6).trim();
+                } else if (line.startsWith("data:")) {
                   const dataStr = line.slice(5).trim();
-                  if (!dataStr || dataStr === "[DONE]") continue;
+                  if (dataStr === "[DONE]") continue;
+                  if (!dataStr) continue;
 
-                  try {
-                    const data = JSON.parse(dataStr);
-                    // 扣子 Bot 的增量内容：data.content 或 data.choices[0].delta.content
-                    let content = "";
-                    if (data.content) {
-                      content = data.content;
-                    } else if (data.choices?.[0]?.delta?.content) {
-                      content = data.choices[0].delta.content;
-                    } else if (data.data?.content) {
-                      content = data.data.content;
+                  // 只处理 conversation.message.delta 事件的 answer 类型
+                  if (currentEvent === "conversation.message.delta") {
+                    try {
+                      const data = JSON.parse(dataStr);
+                      if (data.type === "answer" && typeof data.content === "string") {
+                        controller.enqueue(
+                          encoder.encode(`data: ${JSON.stringify({ content: data.content })}\n\n`)
+                        );
+                      }
+                    } catch {
+                      // 解析失败跳过
                     }
-
-                    if (content) {
-                      controller.enqueue(
-                        encoder.encode(`data: ${JSON.stringify({ content })}\n\n`)
-                      );
-                    }
-                  } catch (e) {
-                    // 非 JSON 数据行，跳过
                   }
                 }
               }

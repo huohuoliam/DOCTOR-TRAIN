@@ -120,24 +120,6 @@ export default function RespiratoryTraining({
 
   const currentDept = deptList.find((d) => d.id === selectedDept) ?? deptList[0];
 
-  // Bot 模式自动发送"开始"触发 Bot 返回首条患者消息
-  useEffect(() => {
-    if (
-      view === "chat" &&
-      currentCase &&
-      (currentCase as any).botId &&
-      messages.length === 0 &&
-      !isLoading
-    ) {
-      const triggerMessage = "开始";
-      setInputValue(triggerMessage);
-      // 用微任务延迟，确保 state 更新
-      Promise.resolve().then(() => {
-        sendMessage();
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, currentCase]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

@@ -89,25 +89,31 @@ export function TopNav({ onNavClick, showBackButton, onBack, onAdminTrigger }: T
         </div>
 
         {/* 右侧导航 */}
-        <div className="flex items-center gap-0.5 sm:gap-1 overflow-x-auto hide-scrollbar max-w-[55%] sm:max-w-none flex-nowrap">
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeKey === item.key && !showBackButton;
-            const handleClick = () => onNavClick(item.key);
-            return (
-              <button
-                key={item.key}
-                onClick={handleClick}
-                className={`px-2 sm:px-4 py-2 text-xs sm:text-sm rounded-lg transition-all duration-150 whitespace-nowrap shrink-0 ${
-                  isActive
-                    ? "bg-[#37B092] text-white font-medium"
-                    : "text-[#666] hover:text-[#333] hover:bg-gray-50"
-                }`}
-              >
+        <div className="relative flex-1 sm:flex-none">
+          <div className="flex items-center gap-0.5 sm:gap-1 overflow-x-auto hide-scrollbar max-w-full sm:max-w-none flex-nowrap pl-2">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeKey === item.key && !showBackButton;
+              const handleClick = () => onNavClick(item.key);
+              return (
+                <button
+                  key={item.key}
+                  onClick={handleClick}
+                  className={`px-2 sm:px-4 py-2 text-xs sm:text-sm rounded-lg transition-all duration-150 whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? "bg-[#37B092] text-white font-medium"
+                      : "text-[#666] hover:text-[#333] hover:bg-gray-50"
+                  }`}
+                >
                 {item.label}
               </button>
             );
           })}
+          {/* 右侧留出滑动空间 */}
+          <div className="w-4 shrink-0" />
         </div>
+        {/* 右侧渐隐遮罩 - 提示可滑动（仅移动端显示） */}
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-white to-transparent sm:hidden" />
+      </div>
       </div>
     </nav>
   );

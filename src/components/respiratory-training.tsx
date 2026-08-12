@@ -119,6 +119,25 @@ export default function RespiratoryTraining({
 
   const currentDept = deptList.find((d) => d.id === selectedDept) ?? deptList[0];
 
+  // Bot 模式自动发送"开始"触发 Bot 返回首条患者消息
+  useEffect(() => {
+    if (
+      view === "chat" &&
+      currentCase &&
+      (currentCase as any).botId &&
+      messages.length === 0 &&
+      !isLoading
+    ) {
+      const triggerMessage = "开始";
+      setInputValue(triggerMessage);
+      // 用微任务延迟，确保 state 更新
+      Promise.resolve().then(() => {
+        sendMessage();
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, currentCase]);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, evalItemsLoaded]);
@@ -126,13 +145,20 @@ export default function RespiratoryTraining({
   const handleCaseClick = (caseItem: PatientCase) => {
     if (!nameSubmitted || !doctorName.trim()) return;
     setCurrentCase(caseItem);
-    setMessages([
-      {
-        role: "patient",
-        content: caseItem.patientProfile.complaint,
-        timestamp: new Date(),
-      },
-    ]);
+    const isBotMode = Boolean((caseItem as any).botId);
+    if (isBotMode) {
+      // Bot 模式：消息初始为空，由 useEffect 自动发送"开始"触发 Bot 返回首条消息
+      setMessages([]);
+    } else {
+      // LLM 模式：用主诉作为患者首条消息
+      setMessages([
+        {
+          role: "patient",
+          content: caseItem.patientProfile.complaint,
+          timestamp: new Date(),
+        },
+      ]);
+    }
     setViolation(null);
     setIsSuspended(false);
     setEvaluation(null);

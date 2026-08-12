@@ -344,6 +344,9 @@ export default function RespiratoryTraining({
                   summary: fullReport,
                   level: "",
                 }));
+              } else if (data.error) {
+                fullReport = `评估生成失败：${data.error}`;
+                throw new Error(data.error);
               }
             } catch {
               // ignore parse errors

@@ -149,7 +149,7 @@ ${dialogueText}
                 { role: "user", content: prompt },
               ],
               {
-                model: "doubao-seed-2-0-250828",
+                model: "doubao-seed-2-0-lite-260215",
                 temperature: 0.7,
               }
             );
@@ -340,7 +340,7 @@ ${dialogueText}
           const client = new LLMClient(new Config());
 
           const stream = await client.stream(chatMessages as any, {
-            model: "doubao-seed-2-0-250828",
+            model: "doubao-seed-2-0-lite-260215",
             temperature: 0.85,
           });
 

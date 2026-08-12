@@ -89,7 +89,7 @@ export function TopNav({ onNavClick, showBackButton, onBack, onAdminTrigger }: T
         </div>
 
         {/* 右侧导航 */}
-        <div className="flex items-center gap-0.5 sm:gap-1">
+        <div className="flex items-center gap-0.5 sm:gap-1 overflow-x-auto hide-scrollbar max-w-[55%] sm:max-w-none flex-nowrap">
           {NAV_ITEMS.map((item) => {
             const isActive = activeKey === item.key && !showBackButton;
             const handleClick = () => onNavClick(item.key);
@@ -97,7 +97,7 @@ export function TopNav({ onNavClick, showBackButton, onBack, onAdminTrigger }: T
               <button
                 key={item.key}
                 onClick={handleClick}
-                className={`px-2 sm:px-4 py-2 text-xs sm:text-sm rounded-lg transition-all duration-150 whitespace-nowrap ${
+                className={`px-2 sm:px-4 py-2 text-xs sm:text-sm rounded-lg transition-all duration-150 whitespace-nowrap shrink-0 ${
                   isActive
                     ? "bg-[#37B092] text-white font-medium"
                     : "text-[#666] hover:text-[#333] hover:bg-gray-50"

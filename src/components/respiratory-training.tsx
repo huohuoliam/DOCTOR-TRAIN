@@ -256,10 +256,11 @@ export default function RespiratoryTraining({
     }
   };
 
-  const sendMessage = async () => {
-    if (!inputValue.trim() || !currentCase || isLoading || isSuspended || isEvaluating) return;
+  const sendMessage = async (text?: string) => {
+    const messageText = text ?? inputValue.trim();
+    if (!messageText || !currentCase || isLoading || isSuspended || isEvaluating) return;
 
-    const doctorMessage = inputValue.trim();
+    const doctorMessage = messageText;
     setInputValue("");
 
     const newMessages: ChatMessage[] = [
@@ -1078,10 +1079,7 @@ export default function RespiratoryTraining({
                   messages[messages.length - 1].content.includes("继续问诊") && (
                     <div className="flex justify-start pl-1">
                       <button
-                        onClick={() => {
-                          setInputValue("继续问诊");
-                          setTimeout(() => sendMessage(), 0);
-                        }}
+                        onClick={() => sendMessage("继续问诊")}
                         className="px-4 py-1.5 bg-teal-50 text-teal-700 border border-teal-200 rounded-lg text-sm font-medium hover:bg-teal-100 transition-colors"
                       >
                         继续问诊
@@ -1191,7 +1189,7 @@ export default function RespiratoryTraining({
                       按 Enter 发送，Shift+Enter 换行
                     </div>
                     <button
-                      onClick={sendMessage}
+                      onClick={() => sendMessage()}
                       disabled={!inputValue.trim() || isLoading || isSuspended}
                       className="px-4 py-2 text-sm font-medium text-white bg-[#0F766E] hover:bg-[#0D6B63] rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
                     >

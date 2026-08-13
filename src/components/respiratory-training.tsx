@@ -179,6 +179,11 @@ export default function RespiratoryTraining({
     if (!currentCase || isLoading || isSuspended || isEvaluating) return;
     setIsLoading(true);
 
+    // 立即显示患者消息气泡（loading态），让用户知道开始了
+    setMessages([
+      { role: "patient", content: "", timestamp: new Date(), isStreaming: true },
+    ]);
+
     try {
       const res = await fetch("/api/respiratory/chat", {
         method: "POST",
@@ -200,10 +205,6 @@ export default function RespiratoryTraining({
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
       let fullContent = "";
-
-      setMessages([
-        { role: "patient", content: "", timestamp: new Date(), isStreaming: true },
-      ]);
 
       if (reader) {
         while (true) {
@@ -248,6 +249,8 @@ export default function RespiratoryTraining({
       });
     } catch (error) {
       console.error("发送失败:", error);
+      // 失败时清空消息，回到欢迎界面
+      setMessages([]);
     } finally {
       setIsLoading(false);
     }
@@ -1017,9 +1020,10 @@ export default function RespiratoryTraining({
                     </p>
                     <button
                       onClick={startConversation}
-                      className="px-8 py-2.5 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
+                      disabled={isLoading}
+                      className="px-8 py-2.5 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                     >
-                      开始
+                      {isLoading ? "加载中..." : "开始"}
                     </button>
                   </div>
                 ) : (

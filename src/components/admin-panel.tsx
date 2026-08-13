@@ -313,8 +313,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
   const [searchText, setSearchText] = useState("");
   const [deptFilter, setDeptFilter] = useState("全部");
   const [showDeptDropdown, setShowDeptDropdown] = useState(false);
-  const [activeTab, setActiveTab] = useState<"overview" | "records">("overview");
-  const [selectedRecord, setSelectedRecord] = useState<TrainingRecord | null>(null);
+
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -467,365 +466,150 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
         </button>
       </div>
 
-      {/* Tab 切换 */}
-      <div className="bg-white border-b border-[#eeeeee] px-6 flex-shrink-0">
-        <div className="flex gap-1">
-          {[
-            { key: "overview", label: "数据概览", icon: TrendingUp },
-            { key: "records", label: "训练记录", icon: FileText },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key as "overview" | "records")}
-              className={`flex items-center gap-2 px-5 py-3 text-sm border-b-2 transition-colors ${
-                activeTab === tab.key
-                  ? "border-[#37B092] text-[#37B092] font-medium"
-                  : "border-transparent text-[#666] hover:text-[#333]"
-              }`}
-            >
-              <tab.icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 内容区 */}
+      {/* 内容区：直接显示训练记录列表 */}
       <div className="flex-1 overflow-y-auto p-6">
-        {activeTab === "overview" && (
-          <div className="max-w-6xl mx-auto space-y-6">
-            {/* 数据卡片 */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <StatCard icon={Activity} iconColor="bg-[#37B092]" label="训练总次数" value={stats.totalTrainings} unit="次" />
-              <StatCard icon={Users} iconColor="bg-[#1677ff]" label="参与医生数" value={stats.uniqueDoctors} unit="人" />
-              <StatCard icon={Award} iconColor="bg-[#f59e0b]" label="平均得分" value={stats.avgScore} unit="分" />
-              <StatCard icon={FileText} iconColor="bg-[#dc2626]" label="违规总次数" value={stats.totalViolations} unit="次" />
+        <div className="max-w-6xl mx-auto space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-[#1a1a1a]">训练记录列表</h2>
+              <p className="text-sm text-[#999] mt-1">共 {filteredRecords.length} 条记录</p>
             </div>
+            <button
+              onClick={handleExport}
+              className="flex items-center gap-2 px-4 py-2 bg-[#37B092] text-white rounded-lg hover:bg-[#2D9A7E] transition-colors text-sm font-medium"
+            >
+              <Download className="w-4 h-4" />
+              导出 CSV
+            </button>
+          </div>
 
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* 科室训练分布 */}
-              <div className="bg-white rounded-xl p-6 shadow-sm">
-                <h3 className="font-semibold text-[#1a1a1a] mb-4">科室训练分布</h3>
-                <div className="space-y-3">
-                  {Object.entries(stats.deptStats).map(([dept, count]) => {
-                    const max = Math.max(...Object.values(stats.deptStats));
-                    const pct = max > 0 ? (count / max) * 100 : 0;
-                    return (
-                      <div key={dept}>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span className="text-[#333]">{dept}</span>
-                          <span className="text-[#999]">{count} 次</span>
-                        </div>
-                        <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-[#37B092] rounded-full transition-all"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {Object.keys(stats.deptStats).length === 0 && (
-                    <p className="text-center text-[#999] text-sm py-8">暂无数据</p>
-                  )}
-                </div>
-              </div>
-
-              {/* 等级分布 */}
-              <div className="bg-white rounded-xl p-6 shadow-sm">
-                <h3 className="font-semibold text-[#1a1a1a] mb-4">成绩等级分布</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  {Object.entries(stats.levelStats).map(([level, count]) => (
-                    <div
-                      key={level}
-                      className={`rounded-lg p-4 text-center ${getLevelBg(level)}`}
-                    >
-                      <div className="text-2xl font-bold">{count}</div>
-                      <div className="text-xs mt-1">{level}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* 最近训练 */}
-            <div className="bg-white rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-[#1a1a1a]">最近训练记录</h3>
-                <button
-                  onClick={() => setActiveTab("records")}
-                  className="text-sm text-[#37B092] hover:text-[#2D9A7E] flex items-center gap-1"
-                >
-                  查看全部
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-              <RecordsTable
-                records={records.slice(0, 5)}
-                onDelete={handleDeleteRecord}
-                onView={(r) => setSelectedRecord(r)}
-                simple
+          {/* 搜索与科室筛选 */}
+          <div className="bg-white rounded-xl p-4 shadow-sm flex flex-wrap gap-4 items-center">
+            <div className="relative flex-1 min-w-[240px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999]" />
+              <input
+                type="text"
+                placeholder="搜索医生姓名/工号/病例"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-[#eeeeee] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#37B092]/30 focus:border-[#37B092]"
               />
             </div>
-          </div>
-        )}
-
-        {activeTab === "records" && (
-          <div className="flex gap-4 max-w-full h-[calc(100vh-160px)]">
-            {/* 左侧：筛选 + 列表 */}
-            <div className="flex-1 min-w-0 space-y-4 overflow-hidden flex flex-col">
-              {/* 筛选栏 */}
-              <div className="bg-white rounded-xl p-4 shadow-sm flex flex-wrap items-center gap-3 shrink-0">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-4 h-4 text-[#999] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  placeholder="搜索医生姓名/工号/病例"
-                  className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#eeeeee] text-sm focus:outline-none focus:border-[#37B092]"
-                />
-              </div>
-
-              <div className="relative">
-                <button
-                  onClick={() => setShowDeptDropdown(!showDeptDropdown)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[#eeeeee] text-sm text-[#333] hover:bg-gray-50"
-                >
-                  <Filter className="w-4 h-4 text-[#999]" />
-                  {deptFilter}
-                  <ChevronDown className="w-4 h-4 text-[#999]" />
-                </button>
-                {showDeptDropdown && (
-                  <div className="absolute top-full left-0 mt-1 w-36 bg-white rounded-lg shadow-lg border border-[#eeeeee] py-1 z-10">
-                    {departments.map((dept) => (
-                      <button
-                        key={dept}
-                        onClick={() => {
-                          setDeptFilter(dept);
-                          setShowDeptDropdown(false);
-                        }}
-                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${
-                          deptFilter === dept ? "text-[#37B092] font-medium" : "text-[#333]"
-                        }`}
-                      >
-                        {dept}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="text-sm text-[#999] ml-auto">
-                共 {filteredRecords.length} 条记录
-              </div>
-
-              <button
-                onClick={handleExport}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#37B092] text-white text-sm hover:bg-[#2D9A7E] transition-colors"
+            <div className="relative">
+              <select
+                value={deptFilter}
+                onChange={(e) => setDeptFilter(e.target.value)}
+                className="appearance-none pl-10 pr-10 py-2 border border-[#eeeeee] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#37B092]/30 focus:border-[#37B092] bg-white cursor-pointer"
               >
-                <Download className="w-4 h-4" />
-                导出 CSV
-              </button>
-            </div>
-
-              {/* 记录表格 */}
-              <div className="bg-white rounded-xl shadow-sm overflow-hidden flex-1 overflow-auto">
-                <RecordsTable
-                  records={filteredRecords}
-                  onDelete={handleDeleteRecord}
-                  onView={(r) => setSelectedRecord(r)}
-                  selectedId={selectedRecord?.id}
-                />
-              </div>
-            </div>
-
-            {/* 右侧：详情面板 */}
-            <div className="w-[600px] shrink-0 bg-white rounded-xl shadow-sm overflow-hidden">
-              {selectedRecord ? (
-                <RecordDetail
-                  record={selectedRecord}
-                  onSaveReview={(recordId, review) => {
-                    const updated = records.map((r) =>
-                      r.id === recordId
-                        ? { ...r, manualReview: review }
-                        : r
-                    );
-                    setRecords(updated);
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-                    setSelectedRecord(updated.find((r) => r.id === recordId) || null);
-                  }}
-                />
-              ) : (
-                <div className="h-full flex items-center justify-center text-[#999] text-sm">
-                  点击左侧记录查看详情
-                </div>
-              )}
+                <option value="all">全部科室</option>
+                {departments.map((d) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999] pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999] pointer-events-none" />
             </div>
           </div>
-        )}
-      </div>
-    </div>
-  );
-}
 
-function StatCard({
-  icon: Icon,
-  iconColor,
-  label,
-  value,
-  unit,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  iconColor: string;
-  label: string;
-  value: number;
-  unit: string;
-}) {
-  return (
-    <div className="bg-white rounded-xl p-5 shadow-sm">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-[#666]">{label}</p>
-          <p className="text-2xl font-bold text-[#1a1a1a] mt-1">
-            {value}
-            <span className="text-sm font-normal text-[#999] ml-1">{unit}</span>
-          </p>
-        </div>
-        <div className={`w-10 h-10 rounded-lg ${iconColor} flex items-center justify-center`}>
-          <Icon className="w-5 h-5 text-white" />
+          {/* 记录表格 */}
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-[#fafafa] border-b border-[#eeeeee]">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-[#666] uppercase tracking-wider">医生</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-[#666] uppercase tracking-wider">科室</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-[#666] uppercase tracking-wider">病例</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-[#666] uppercase tracking-wider">得分</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-[#666] uppercase tracking-wider">等级</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-[#666] uppercase tracking-wider">消息数</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-[#666] uppercase tracking-wider">违规</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-[#666] uppercase tracking-wider">审核状态</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-[#666] uppercase tracking-wider">完成时间</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-[#666] uppercase tracking-wider">操作</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {filteredRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} className="px-4 py-12 text-center text-[#999]">
+                        暂无训练记录
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredRecords.map((record) => (
+                      <tr key={record.id} className="hover:bg-gray-50 transition-colors">
+                        <td className="px-4 py-3">
+                          <div className="text-sm font-medium text-[#333]">{record.doctorName || "未命名医生"}</div>
+                          <div className="text-xs text-[#999]">{record.doctorId || "unknown"}</div>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-[#333]">{record.department}</td>
+                        <td className="px-4 py-3 text-sm text-[#333]">{record.caseName}</td>
+                        <td className={`px-4 py-3 text-sm font-semibold ${
+                          record.score >= 80 ? "text-[#37B092]" : record.score >= 60 ? "text-[#f59e0b]" : record.score > 0 ? "text-[#dc2626]" : "text-[#999]"
+                        }`}>
+                          {record.score > 0 ? record.score : "—"}
+                        </td>
+                        <td className="px-4 py-3">
+                          {record.level === "待提升" ? (
+                            <span className="inline-flex px-2 py-0.5 text-xs font-medium bg-[#FFF1F0] text-[#dc2626] rounded">待提升</span>
+                          ) : record.level === "优秀" ? (
+                            <span className="inline-flex px-2 py-0.5 text-xs font-medium bg-[#E8F5F0] text-[#2D9A7E] rounded">优秀</span>
+                          ) : record.level === "良好" || record.level === "合格" ? (
+                            <span className="inline-flex px-2 py-0.5 text-xs font-medium bg-[#fef3c7] text-[#d97706] rounded">{record.level}</span>
+                          ) : (
+                            <span className="inline-flex px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-500 rounded">{record.level}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-[#666]">{record.totalMessages}</td>
+                        <td className="px-4 py-3 text-sm text-[#666]">
+                          {record.violations > 0 ? (
+                            <span className="text-[#dc2626] font-medium">{record.violations} 次</span>
+                          ) : (
+                            "0 次"
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {!record.manualReview || record.manualReview.status === "pending" ? (
+                            <span className="text-[#999] text-sm">待审核</span>
+                          ) : record.manualReview.status === "passed" ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-[#E8F5F0] text-[#2D9A7E] rounded-full">
+                              <CheckCircle className="w-3 h-3" /> 已通过
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-[#FFF1F0] text-[#dc2626] rounded-full">
+                              <XCircle className="w-3 h-3" /> 未通过
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-[#666] whitespace-nowrap">{formatDate(record.completedAt)}</td>
+                        <td className="px-4 py-3">
+                          <button
+                            onClick={() => handleDeleteRecord(record.id)}
+                            className="text-[#dc2626] hover:text-red-700 text-sm font-medium transition-colors"
+                          >
+                            删除
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
-
-function RecordsTable({
-  records,
-  onDelete,
-  onView,
-  simple,
-  selectedId,
-}: {
-  records: TrainingRecord[];
-  onDelete: (id: string) => void;
-  onView: (record: TrainingRecord) => void;
-  simple?: boolean;
-  selectedId?: string | null;
-}) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="bg-gray-50 text-[#666] text-left">
-            <th className="px-4 py-3 font-medium">医生</th>
-            <th className="px-4 py-3 font-medium">科室</th>
-            <th className="px-4 py-3 font-medium">病例</th>
-            <th className="px-4 py-3 font-medium">得分</th>
-            <th className="px-4 py-3 font-medium">等级</th>
-            <th className="px-4 py-3 font-medium">对话轮数</th>
-            <th className="px-4 py-3 font-medium">违规</th>
-            <th className="px-4 py-3 font-medium">审核状态</th>
-            <th className="px-4 py-3 font-medium">完成时间</th>
-            {!simple && <th className="px-4 py-3 font-medium">操作</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {records.map((record) => (
-            <tr
-              key={record.id}
-              className={`border-t border-[#eeeeee] cursor-pointer transition-colors ${
-                selectedId === record.id ? "bg-teal-50 hover:bg-teal-50" : "hover:bg-gray-50"
-              }`}
-              onClick={() => onView(record)}
-            >
-              <td className="px-4 py-3">
-                <div className="text-[#333]">{record.doctorName}</div>
-                <div className="text-xs text-[#999]">{record.doctorId}</div>
-              </td>
-              <td className="px-4 py-3 text-[#333]">{record.department}</td>
-              <td className="px-4 py-3 text-[#333] max-w-[160px] truncate">
-                {record.caseName}
-              </td>
-              <td className={`px-4 py-3 font-semibold ${getScoreColor(record.score)}`}>
-                {record.score}
-              </td>
-              <td className="px-4 py-3">
-                <span
-                  className={`inline-block px-2 py-0.5 rounded text-xs ${getLevelBg(
-                    record.level
-                  )}`}
-                >
-                  {record.level}
-                </span>
-              </td>
-              <td className="px-4 py-3 text-[#666]">{record.totalMessages} 轮</td>
-              <td className="px-4 py-3">
-                <span
-                  className={record.violations > 0 ? "text-red-500" : "text-[#999]"}
-                >
-                  {record.violations} 次
-                </span>
-              </td>
-              <td className="px-4 py-3">
-                {record.manualReview?.status === "passed" && (
-                  <span className="inline-flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
-                    <CheckCircle className="w-3 h-3" /> 已通过
-                  </span>
-                )}
-                {record.manualReview?.status === "failed" && (
-                  <span className="inline-flex items-center gap-1 text-xs text-red-500 bg-red-50 px-2 py-0.5 rounded-full">
-                    <XCircle className="w-3 h-3" /> 未通过
-                  </span>
-                )}
-                {(!record.manualReview?.status || record.manualReview.status === "pending") && (
-                  <span className="text-xs text-[#999]">待审核</span>
-                )}
-              </td>
-              <td className="px-4 py-3 text-[#999] text-xs">{formatDate(record.completedAt)}</td>
-              {!simple && (
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      onClick={() => onView(record)}
-                      className="text-xs text-[#37B092] hover:text-[#2D9A7E] flex items-center gap-1"
-                    >
-                      <Eye className="w-3 h-3" />
-                      详情
-                    </button>
-                    <button
-                      onClick={() => onDelete(record.id)}
-                      className="text-xs text-red-500 hover:text-red-600"
-                    >
-                      删除
-                    </button>
-                  </div>
-                </td>
-              )}
-            </tr>
-          ))}
-          {records.length === 0 && (
-            <tr>
-              <td
-                colSpan={simple ? 9 : 10}
-                className="px-4 py-12 text-center text-[#999]"
-              >
-                暂无训练记录
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-// 记录详情弹窗
 function RecordDetail({
   record,
+  onClose,
   onSaveReview,
 }: {
   record: TrainingRecord;
+  onClose: () => void;
   onSaveReview: (recordId: string, review: NonNullable<TrainingRecord["manualReview"]>) => void;
 }) {
   const [activeDetailTab, setActiveDetailTab] = useState<"basic" | "chat" | "evaluation">(
@@ -852,23 +636,30 @@ function RecordDetail({
   };
 
   return (
-    <div className="h-full flex flex-col relative">
-      {/* 保存成功提示 */}
-      {showToast && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-[#16a34a] text-white px-5 py-2.5 rounded-lg shadow-lg flex items-center gap-2 animate-fade-in">
-          <Check className="w-4 h-4" />
-          <span className="text-sm font-medium">保存成功</span>
+    <div className="fixed inset-0 z-[110] bg-black/50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col relative">
+        {/* 保存成功提示 */}
+        {showToast && (
+          <div className="absolute top-6 left-1/2 -translate-x-1/2 z-10 bg-[#16a34a] text-white px-5 py-2.5 rounded-lg shadow-lg flex items-center gap-2 animate-fade-in">
+            <Check className="w-4 h-4" />
+            <span className="text-sm font-medium">保存成功</span>
+          </div>
+        )}
+        {/* 顶部 */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#eeeeee] flex-shrink-0">
+          <div>
+            <h3 className="text-lg font-semibold text-[#1a1a1a]">训练记录详情</h3>
+            <p className="text-xs text-[#999] mt-0.5">
+              {record.doctorName} · {record.department} · {record.caseName}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          >
+            <X className="w-5 h-5 text-[#666]" />
+          </button>
         </div>
-      )}
-      {/* 顶部 */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-[#eeeeee] flex-shrink-0">
-        <div>
-          <h3 className="text-base font-semibold text-[#1a1a1a]">训练记录详情</h3>
-          <p className="text-xs text-[#999] mt-0.5">
-            {record.doctorName} · {record.department} · {record.caseName}
-          </p>
-        </div>
-      </div>
 
         {/* Tab */}
         <div className="flex gap-1 px-6 border-b border-[#eeeeee] flex-shrink-0">
@@ -1134,6 +925,7 @@ function RecordDetail({
           )}
         </div>
       </div>
+    </div>
   );
 }
 

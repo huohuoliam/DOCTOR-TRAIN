@@ -22,6 +22,7 @@ import {
   CheckCircle,
   XCircle,
   FileEdit,
+  Check,
 } from "lucide-react";
 
 const ADMIN_PASSWORD = "admin123";
@@ -832,6 +833,7 @@ function RecordDetail({
     comment: record.manualReview?.comment || "",
   });
   const [isSaving, setIsSaving] = useState(false);
+  const [showToast, setShowToast] = useState(false);
 
   const handleSaveReview = async () => {
     setIsSaving(true);
@@ -840,12 +842,21 @@ function RecordDetail({
       reviewedBy: "运营管理员",
       reviewedAt: Date.now(),
     });
+    setShowToast(true);
     setTimeout(() => setIsSaving(false), 500);
+    setTimeout(() => setShowToast(false), 2000);
   };
 
   return (
     <div className="fixed inset-0 z-[110] bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col relative">
+        {/* 保存成功提示 */}
+        {showToast && (
+          <div className="absolute top-6 left-1/2 -translate-x-1/2 z-10 bg-[#16a34a] text-white px-5 py-2.5 rounded-lg shadow-lg flex items-center gap-2 animate-fade-in">
+            <Check className="w-4 h-4" />
+            <span className="text-sm font-medium">保存成功</span>
+          </div>
+        )}
         {/* 顶部 */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#eeeeee] flex-shrink-0">
           <div>

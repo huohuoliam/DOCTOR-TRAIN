@@ -820,6 +820,52 @@ export default function RespiratoryTraining({
               本次模拟重点训练服务流程与沟通规范。在真实问诊场景中，您需在平台系统内完成问诊、开具处方（若适用）等全套操作。目前评测工具仅评估沟通环节。
             </p>
           </div>
+
+          {/* 病例切换列表（Bot 模式单科室时显示） */}
+          {singleMode && currentDept?.cases && currentDept.cases.length > 1 && (
+            <div className="mt-4 bg-white rounded-xl border border-slate-200 p-4">
+              <h3 className="text-sm font-semibold text-slate-800 mb-3">
+                病例切换（共{currentDept.cases.length}个）
+              </h3>
+              <div className="space-y-2">
+                {currentDept.cases.map((c: any, idx: number) => {
+                  const isActive = c.id === currentCase?.id;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => handleCaseClick(c)}
+                      disabled={isLoading || isEvaluating}
+                      className={`w-full text-left p-3 rounded-lg border transition-colors ${
+                        isActive
+                          ? "bg-teal-50 border-teal-300"
+                          : "bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300"
+                      } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
+                            isActive
+                              ? "bg-teal-600 text-white"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {idx + 1}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-slate-800 truncate">
+                            {c.title}
+                          </div>
+                          <div className="text-xs text-slate-500 truncate">
+                            {c.patientProfile?.age}岁{c.patientProfile?.gender}性
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Chat area */}

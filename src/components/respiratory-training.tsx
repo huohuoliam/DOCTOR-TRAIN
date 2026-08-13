@@ -1070,6 +1070,24 @@ export default function RespiratoryTraining({
                     </div>
                   </div>
                 )}
+                {/* 即时教育后显示「继续问诊」快捷按钮 */}
+                {!isLoading &&
+                  messages.length > 0 &&
+                  messages[messages.length - 1].role === "patient" &&
+                  !messages[messages.length - 1].isStreaming &&
+                  messages[messages.length - 1].content.includes("继续问诊") && (
+                    <div className="flex justify-start pl-1">
+                      <button
+                        onClick={() => {
+                          setInputValue("继续问诊");
+                          setTimeout(() => sendMessage(), 0);
+                        }}
+                        className="px-4 py-1.5 bg-teal-50 text-teal-700 border border-teal-200 rounded-lg text-sm font-medium hover:bg-teal-100 transition-colors"
+                      >
+                        继续问诊
+                      </button>
+                    </div>
+                  )}
                 <div ref={messagesEndRef} />
                 </>
                 )}

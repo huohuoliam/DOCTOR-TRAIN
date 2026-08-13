@@ -300,29 +300,7 @@ export default function RespiratoryTraining({
     setIsLoading(true);
 
     try {
-      // 1. Check violation first
-      const viRes = await fetch("/api/respiratory/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          caseId: currentCase.id,
-          action: "check_violation",
-          doctorMessage,
-        }),
-      });
-
-      const viData = await viRes.json();
-      if (viData.violation) {
-        setViolation(viData.violation);
-        setViolationCount((prev) => prev + 1);
-        if (viData.violation.severity === "severe") {
-          setIsSuspended(true);
-          setIsLoading(false);
-          return;
-        }
-      }
-
-      // 2. Get patient response (streaming)
+      // 直接发送给智能体，违规判断由智能体决定
       const res = await fetch("/api/respiratory/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -383,6 +361,38 @@ export default function RespiratoryTraining({
       setMessages((prev) =>
         prev.map((m) => (m.isStreaming ? { ...m, isStreaming: false } : m))
       );
+
+      // 检测智能体回复是否为违规教育内容（由智能体规则判断）
+      const isViolationReply =
+        fullContent.includes("发现违规行为") ||
+        fullContent.includes("即时教育") ||
+        fullContent.includes("触犯条款") ||
+        fullContent.includes("违规性质");
+
+      if (isViolationReply) {
+        // 从回复文本中提取违规信息
+        const categoryMatch = fullContent.match(/触犯条款[：:]\s*\[?([^\]\n]+)\]?/);
+        const severityMatch = fullContent.match(/违规性质[：:]\s*\[?([^\]\n]+)\]?/);
+        const categoryLabel = categoryMatch?.[1]?.trim() || "违规";
+        const severityText = severityMatch?.[1] || "";
+        const isSevere =
+          severityText.includes("一票否决") ||
+          severityText.includes("严重") ||
+          severityText.includes("重大");
+
+        setViolation({
+          severity: isSevere ? "severe" : "warning",
+          category: "agent_violation",
+          categoryLabel,
+          content: fullContent,
+        });
+        setViolationCount((prev) => prev + 1);
+
+        // 严重违规自动暂停问诊
+        if (isSevere) {
+          setIsSuspended(true);
+        }
+      }
     } catch (error) {
       console.error("发送失败:", error);
     } finally {

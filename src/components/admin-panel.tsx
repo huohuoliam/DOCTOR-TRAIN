@@ -571,9 +571,11 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
         )}
 
         {activeTab === "records" && (
-          <div className="max-w-6xl mx-auto space-y-4">
-            {/* 筛选栏 */}
-            <div className="bg-white rounded-xl p-4 shadow-sm flex flex-wrap items-center gap-3">
+          <div className="flex gap-4 max-w-full h-[calc(100vh-160px)]">
+            {/* 左侧：筛选 + 列表 */}
+            <div className="flex-1 min-w-0 space-y-4 overflow-hidden flex flex-col">
+              {/* 筛选栏 */}
+              <div className="bg-white rounded-xl p-4 shadow-sm flex flex-wrap items-center gap-3 shrink-0">
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="w-4 h-4 text-[#999] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -625,44 +627,44 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                 <Download className="w-4 h-4" />
                 导出 CSV
               </button>
-
-              <button
-                onClick={handleClearAll}
-                className="px-4 py-2 rounded-lg border border-red-200 text-sm text-red-500 hover:bg-red-50 transition-colors"
-              >
-                清空记录
-              </button>
             </div>
 
-            {/* 记录表格 */}
-            <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-              <RecordsTable
-                records={filteredRecords}
-                onDelete={handleDeleteRecord}
-                onView={(r) => setSelectedRecord(r)}
-              />
+              {/* 记录表格 */}
+              <div className="bg-white rounded-xl shadow-sm overflow-hidden flex-1 overflow-auto">
+                <RecordsTable
+                  records={filteredRecords}
+                  onDelete={handleDeleteRecord}
+                  onView={(r) => setSelectedRecord(r)}
+                  selectedId={selectedRecord?.id}
+                />
+              </div>
+            </div>
+
+            {/* 右侧：详情面板 */}
+            <div className="w-[600px] shrink-0 bg-white rounded-xl shadow-sm overflow-hidden">
+              {selectedRecord ? (
+                <RecordDetail
+                  record={selectedRecord}
+                  onSaveReview={(recordId, review) => {
+                    const updated = records.map((r) =>
+                      r.id === recordId
+                        ? { ...r, manualReview: review }
+                        : r
+                    );
+                    setRecords(updated);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+                    setSelectedRecord(updated.find((r) => r.id === recordId) || null);
+                  }}
+                />
+              ) : (
+                <div className="h-full flex items-center justify-center text-[#999] text-sm">
+                  点击左侧记录查看详情
+                </div>
+              )}
             </div>
           </div>
         )}
       </div>
-
-      {/* 详情弹窗 */}
-      {selectedRecord && (
-        <RecordDetail
-          record={selectedRecord}
-          onClose={() => setSelectedRecord(null)}
-          onSaveReview={(recordId, review) => {
-            const updated = records.map((r) =>
-              r.id === recordId
-                ? { ...r, manualReview: review }
-                : r
-            );
-            setRecords(updated);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-            setSelectedRecord(updated.find((r) => r.id === recordId) || null);
-          }}
-        />
-      )}
     </div>
   );
 }
@@ -703,11 +705,13 @@ function RecordsTable({
   onDelete,
   onView,
   simple,
+  selectedId,
 }: {
   records: TrainingRecord[];
   onDelete: (id: string) => void;
   onView: (record: TrainingRecord) => void;
   simple?: boolean;
+  selectedId?: string | null;
 }) {
   return (
     <div className="overflow-x-auto">
@@ -730,7 +734,9 @@ function RecordsTable({
           {records.map((record) => (
             <tr
               key={record.id}
-              className="border-t border-[#eeeeee] hover:bg-gray-50 cursor-pointer"
+              className={`border-t border-[#eeeeee] cursor-pointer transition-colors ${
+                selectedId === record.id ? "bg-teal-50 hover:bg-teal-50" : "hover:bg-gray-50"
+              }`}
               onClick={() => onView(record)}
             >
               <td className="px-4 py-3">
@@ -817,11 +823,9 @@ function RecordsTable({
 // 记录详情弹窗
 function RecordDetail({
   record,
-  onClose,
   onSaveReview,
 }: {
   record: TrainingRecord;
-  onClose: () => void;
   onSaveReview: (recordId: string, review: NonNullable<TrainingRecord["manualReview"]>) => void;
 }) {
   const [activeDetailTab, setActiveDetailTab] = useState<"basic" | "chat" | "evaluation">(
@@ -848,30 +852,23 @@ function RecordDetail({
   };
 
   return (
-    <div className="fixed inset-0 z-[110] bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col relative">
-        {/* 保存成功提示 */}
-        {showToast && (
-          <div className="absolute top-6 left-1/2 -translate-x-1/2 z-10 bg-[#16a34a] text-white px-5 py-2.5 rounded-lg shadow-lg flex items-center gap-2 animate-fade-in">
-            <Check className="w-4 h-4" />
-            <span className="text-sm font-medium">保存成功</span>
-          </div>
-        )}
-        {/* 顶部 */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#eeeeee] flex-shrink-0">
-          <div>
-            <h3 className="text-lg font-semibold text-[#1a1a1a]">训练记录详情</h3>
-            <p className="text-xs text-[#999] mt-0.5">
-              {record.doctorName} · {record.department} · {record.caseName}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-          >
-            <X className="w-5 h-5 text-[#666]" />
-          </button>
+    <div className="h-full flex flex-col relative">
+      {/* 保存成功提示 */}
+      {showToast && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-[#16a34a] text-white px-5 py-2.5 rounded-lg shadow-lg flex items-center gap-2 animate-fade-in">
+          <Check className="w-4 h-4" />
+          <span className="text-sm font-medium">保存成功</span>
         </div>
+      )}
+      {/* 顶部 */}
+      <div className="flex items-center justify-between px-5 py-3 border-b border-[#eeeeee] flex-shrink-0">
+        <div>
+          <h3 className="text-base font-semibold text-[#1a1a1a]">训练记录详情</h3>
+          <p className="text-xs text-[#999] mt-0.5">
+            {record.doctorName} · {record.department} · {record.caseName}
+          </p>
+        </div>
+      </div>
 
         {/* Tab */}
         <div className="flex gap-1 px-6 border-b border-[#eeeeee] flex-shrink-0">
@@ -1137,7 +1134,6 @@ function RecordDetail({
           )}
         </div>
       </div>
-    </div>
   );
 }
 

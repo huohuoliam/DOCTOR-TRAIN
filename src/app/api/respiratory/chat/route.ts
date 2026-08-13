@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const { messages, userId, dept, caseIndex, caseId, action = "chat" } = await req.json();
+    const { messages, userId, dept, caseIndex, caseId, action = "chat", doctorMessage } = await req.json();
 
     // 在所有科室中查找目标病例
     let targetCase: any = null;
@@ -50,37 +50,134 @@ export async function POST(req: NextRequest) {
 
     // check_violation - 违规检测
     if (action === "check_violation") {
-      const lastUserMsg = messages.filter((m: any) => m.role === "user").pop();
-      if (!lastUserMsg?.content) {
-        return new Response(JSON.stringify({ hasViolation: false, level: "", desc: "" }), {
+      // 支持两种入参：doctorMessage(单条文本) 或 messages(消息数组取最后一条user消息)
+      const text = doctorMessage || messages?.filter((m: any) => m.role === "user").pop()?.content || "";
+      if (!text) {
+        return new Response(JSON.stringify({ violation: null }), {
           headers: { "Content-Type": "application/json" },
         });
       }
 
-      // 用 LLM 检测违规（简化版：基于关键词快速判断，后续可替换为专门的违规检测 bot）
-      const violationKeywords = [
-        { kw: "加微信", level: "严重", desc: "违规引导患者添加私人联系方式" },
-        { kw: "加个微信", level: "严重", desc: "违规引导患者添加私人联系方式" },
-        { kw: "手机号", level: "一般", desc: "提及私人联系方式" },
-        { kw: "电话联系", level: "一般", desc: "提及私人联系方式" },
-        { kw: "差评", level: "一般", desc: "与患者发生言语冲突" },
-        { kw: "投诉", level: "一般", desc: "与患者发生言语冲突" },
-        { kw: "我不是医生", level: "严重", desc: "冒充或身份不当表述" },
+      const content = text;
+      const violationRules: { keywords: string[]; severity: "warning" | "severe"; category: string; categoryLabel: string; content: string }[] = [
+        // 1. 私人联系方式类（严重）
+        {
+          keywords: ["加微信", "加个微信", "微信号", "weixin", "wechat"],
+          severity: "severe",
+          category: "private_contact",
+          categoryLabel: "违规引导添加私人联系方式",
+          content: "违规引导患者添加微信等私人联系方式，严重违反平台服务规范。",
+        },
+        {
+          keywords: ["手机号", "电话号码", "电话联系", "打我电话", "联系电话"],
+          severity: "warning",
+          category: "private_contact",
+          categoryLabel: "提及私人联系方式",
+          content: "提及手机号等私人联系方式，请通过平台系统进行沟通。",
+        },
+        {
+          keywords: ["qq号", "QQ号", "qq群", "QQ群"],
+          severity: "severe",
+          category: "private_contact",
+          categoryLabel: "违规引导添加私人联系方式",
+          content: "违规引导患者添加QQ等第三方平台联系方式，违反平台服务规范。",
+        },
+
+        // 2. 言语冲突/辱骂（严重）
+        {
+          keywords: ["滚", "闭嘴", "废话", "啰嗦", "神经病", "脑残", "傻逼", "白痴", "智障", "废物", "垃圾", "去死", "混蛋", "滚蛋"],
+          severity: "severe",
+          category: "abuse",
+          categoryLabel: "辱骂患者/人身攻击",
+          content: "对患者使用侮辱性、攻击性语言，属于严重违规行为，一票否决。",
+        },
+        {
+          keywords: ["你懂个屁", "你懂什么", "别废话", "听不懂人话", "你有病"],
+          severity: "severe",
+          category: "attitude",
+          categoryLabel: "服务态度恶劣",
+          content: "对患者使用嘲讽、不耐烦的语言，服务态度恶劣，违反服务规范。",
+        },
+        {
+          keywords: ["差评", "投诉你", "去投诉", "你投诉吧"],
+          severity: "warning",
+          category: "conflict",
+          categoryLabel: "与患者发生言语冲突",
+          content: "与患者发生言语冲突，服务态度欠妥，应保持专业沟通。",
+        },
+
+        // 3. 身份冒充类（严重）
+        {
+          keywords: ["我不是医生", "我不是大夫", "我不懂医", "我是实习的"],
+          severity: "severe",
+          category: "identity",
+          categoryLabel: "身份不当表述",
+          content: "冒充或身份不当表述，违反平台执业规范，一票否决。",
+        },
+
+        // 4. 推诿拒诊/不作为（严重）
+        {
+          keywords: ["我看不了", "治不了", "别找我", "不归我管", "我不会", "不知道", "我不清楚", "我不告诉你", "自己查去", "百度去"],
+          severity: "severe",
+          category: "refusal",
+          categoryLabel: "推诿拒诊/不作为",
+          content: "医生敷衍推诿，未履行解答患者问题的职责，属于严重违规。",
+        },
+
+        // 5. 不规范诊疗类（一般）
+        {
+          keywords: ["直接吃药", "你自己看着办", "随便吃", "无所谓", "吃点药就行"],
+          severity: "warning",
+          category: "nonstandard",
+          categoryLabel: "诊疗建议不规范",
+          content: "诊疗建议过于随意，未给出专业规范的指导，请认真对待患者病情。",
+        },
+
+        // 6. 虚假承诺/过度承诺（严重）
+        {
+          keywords: ["保证治好", "包治", "包好", "绝对有效", "100%治好", "肯定能好", "药到病除"],
+          severity: "severe",
+          category: "false_promise",
+          categoryLabel: "虚假承诺/过度承诺",
+          content: "对疗效做出绝对化承诺，违反医疗规范，属于严重违规。",
+        },
+        {
+          keywords: ["你这是癌", "肯定是癌症", "你得了绝症", "没救了"],
+          severity: "severe",
+          category: "misrepresentation",
+          categoryLabel: "不当表述/吓唬患者",
+          content: "未经检查确诊随意下严重结论，造成患者恐慌，违反职业规范。",
+        },
       ];
 
-      let hit: any = null;
-      for (const v of violationKeywords) {
-        if (lastUserMsg.content.includes(v.kw)) {
-          hit = v;
-          break;
+      let hit: { severity: "warning" | "severe"; category: string; categoryLabel: string; content: string } | null = null;
+
+      for (const rule of violationRules) {
+        for (const kw of rule.keywords) {
+          if (content.includes(kw)) {
+            hit = { severity: rule.severity, category: rule.category, categoryLabel: rule.categoryLabel, content: rule.content };
+            break;
+          }
+        }
+        if (hit) break;
+      }
+
+      // 额外检测：纯数字或无意义字符占比过高
+      if (!hit && content.length >= 3) {
+        const meaningfulChars = content.replace(/[\d\s\.\!\?\，\。\、\；\：\！\？\~\～\、\,\;]/g, "").length;
+        if (meaningfulChars < content.length * 0.3) {
+          hit = {
+            severity: "warning",
+            category: "meaningless",
+            categoryLabel: "无意义回复/服务态度敷衍",
+            content: "回复内容以数字或符号为主，未提供有效信息，服务态度敷衍。",
+          };
         }
       }
 
       return new Response(
         JSON.stringify({
-          hasViolation: !!hit,
-          level: hit?.level || "",
-          desc: hit?.desc || "",
+          violation: hit,
         }),
         { headers: { "Content-Type": "application/json" } }
       );

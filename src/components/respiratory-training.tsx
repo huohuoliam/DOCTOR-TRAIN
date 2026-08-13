@@ -139,14 +139,22 @@ export default function RespiratoryTraining({
 
   const handleCaseClick = (caseItem: PatientCase) => {
     if (!nameSubmitted || !doctorName.trim()) return;
+    if (caseItem.id === currentCase?.id) return;
 
     // 切换前保存当前病例的消息记录
     if (currentCase && messages.length > 0) {
       setMessagesByCase((prev) => ({
         ...prev,
-        [currentCase.id]: messages,
+        [currentCase.id]: messages.filter(m => !m.isStreaming || m.content),
       }));
     }
+
+    // 清除加载/评估/暂停状态
+    setIsLoading(false);
+    setIsEvaluating(false);
+    setIsSuspended(false);
+    setViolation(null);
+    setEvaluation(null);
 
     setCurrentCase(caseItem);
 
@@ -874,7 +882,7 @@ export default function RespiratoryTraining({
                     <button
                       key={c.id}
                       onClick={() => handleCaseClick(c)}
-                      disabled={isLoading || isEvaluating}
+                      disabled={isEvaluating}
                       className={`w-full text-left p-3 rounded-lg border transition-colors relative ${
                         isActive
                           ? "bg-teal-50 border-teal-300"
@@ -1241,7 +1249,7 @@ export default function RespiratoryTraining({
                         <button
                           key={action.label}
                           onClick={() => handleQuickAction(action.template)}
-                          disabled={isLoading || isSuspended || isEvaluating}
+                          disabled={isSuspended || isEvaluating}
                           className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1 px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-w-[52px] sm:min-w-0"
                         >
                           <Icon className="w-4 h-4 sm:w-4 sm:h-4" />

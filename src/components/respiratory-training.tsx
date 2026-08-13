@@ -912,7 +912,9 @@ export default function RespiratoryTraining({
                         </div>
                       )}
                       {!isCaseLoading && hasHistory && !isActive && (
-                        <div className="absolute top-2 right-2 w-2 h-2 bg-teal-500 rounded-full" title="已有对话记录" />
+                        <div className="absolute top-2 right-2 px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full" title="待医生回复">
+                          待回复
+                        </div>
                       )}
                       <div className="flex items-center gap-2">
                         <div

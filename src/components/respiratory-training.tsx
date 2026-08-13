@@ -174,6 +174,85 @@ export default function RespiratoryTraining({
     setInputValue(template);
   };
 
+  // 直接开始对话（Bot模式用）：不显示医生消息，直接获取患者开场白
+  const startConversation = async () => {
+    if (!currentCase || isLoading || isSuspended || isEvaluating) return;
+    setIsLoading(true);
+
+    try {
+      const res = await fetch("/api/respiratory/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          caseId: currentCase.id,
+          action: "chat",
+          messages: [
+            { role: "user", content: "开始" },
+          ],
+          doctorName: doctorName.trim(),
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error("网络错误");
+      }
+
+      const reader = res.body?.getReader();
+      const decoder = new TextDecoder();
+      let fullContent = "";
+
+      setMessages([
+        { role: "patient", content: "", timestamp: new Date(), isStreaming: true },
+      ]);
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          const lines = chunk.split("\n").filter((l) => l.trim());
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            try {
+              const data = JSON.parse(line.slice(6));
+              if (data.content) {
+                fullContent += data.content;
+                setMessages((prev) => {
+                  const updated = [...prev];
+                  updated[updated.length - 1] = {
+                    ...updated[updated.length - 1],
+                    content: fullContent,
+                  };
+                  return updated;
+                });
+              } else if (data.error) {
+                throw new Error(data.error);
+              }
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
+
+      // 流式结束，标记为非streaming
+      setMessages((prev) => {
+        const updated = [...prev];
+        if (updated.length > 0) {
+          updated[updated.length - 1] = {
+            ...updated[updated.length - 1],
+            isStreaming: false,
+          };
+        }
+        return updated;
+      });
+    } catch (error) {
+      console.error("发送失败:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const sendMessage = async () => {
     if (!inputValue.trim() || !currentCase || isLoading || isSuspended || isEvaluating) return;
 
@@ -937,10 +1016,7 @@ export default function RespiratoryTraining({
                       您可以点击下方「开始」和我开始对话，我将模拟真实患者与您进行问诊训练。
                     </p>
                     <button
-                      onClick={() => {
-                        setInputValue("开始");
-                        setTimeout(() => sendMessage(), 0);
-                      }}
+                      onClick={startConversation}
                       className="px-8 py-2.5 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
                     >
                       开始

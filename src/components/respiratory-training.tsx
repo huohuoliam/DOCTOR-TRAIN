@@ -515,19 +515,36 @@ export default function RespiratoryTraining({
       console.error("评估失败:", error);
     } finally {
       setIsEvaluating(false);
-      // 保存训练记录
-      if (finalScore > 0 && currentCase) {
+      // 保存训练记录（只要有对话消息就保存，即使评估失败或分数为0）
+      if (currentCase && messages.length > 0) {
         const currentDeptForRecord = deptList.find((d) => d.id === selectedDept) || deptList[0];
+        const chatMessages: { role: "doctor" | "patient"; content: string; time?: string }[] =
+          messages
+            .filter((m) => m.role === "doctor" || m.role === "patient")
+            .map((m) => ({
+              role: m.role as "doctor" | "patient",
+              content: m.content,
+              time: m.timestamp ? new Date(m.timestamp).toLocaleTimeString() : undefined,
+            }));
+
+        const patientProfile = (currentCase as any).patientProfile;
+        const patientInfo = patientProfile
+          ? `${patientProfile.age}岁${patientProfile.gender}性，${patientProfile.complaint}`
+          : currentCase.title || "";
+
         saveTrainingRecord({
           doctorName: doctorName || "未命名医生",
           doctorId: doctorId || "unknown",
           department: currentDeptForRecord?.name || "未知科室",
           caseName: currentCase.title || "未知病例",
           score: finalScore,
-          level: finalLevel || "未评估",
-          totalMessages: messages.length,
+          level: finalLevel || (finalScore > 0 ? "未评级" : "评估未完成"),
+          totalMessages: messages.filter((m) => m.role === "doctor" || m.role === "patient").length,
           duration: Math.floor((Date.now() - startTime) / 1000),
           violations: violationCount,
+          evaluationSummary: fullReport || "",
+          messages: chatMessages,
+          patientInfo,
         });
       }
     }

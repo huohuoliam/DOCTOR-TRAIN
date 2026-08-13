@@ -932,7 +932,6 @@ export default function RespiratoryTraining({
                           </div>
                           <div className="text-xs text-slate-500 truncate">
                             {c.patientProfile?.age}岁{c.patientProfile?.gender}性
-                            {hasHistory && !isActive && <span className="text-teal-600 ml-1">· 已训练</span>}
                           </div>
                         </div>
                       </div>

@@ -105,11 +105,15 @@ export default function RespiratoryTraining({
 
   // Chat state
   const [currentCase, setCurrentCase] = useState<PatientCase | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  // 按病例id保存对话记录，切换病例时恢复
+  // 按病例id保存对话记录（后台加载也写入这里，切换病例不中断）
   const [messagesByCase, setMessagesByCase] = useState<Record<string, ChatMessage[]>>({});
+  // 当前展示的病例消息（从 messagesByCase 派生）
+  const messages = currentCase ? messagesByCase[currentCase.id] ?? [] : [];
+  // 按病例id保存加载状态
+  const [loadingByCase, setLoadingByCase] = useState<Record<string, boolean>>({});
   const [inputValue, setInputValue] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  // 当前展示的病例是否加载中（用于发送按钮禁用）
+  const isLoading = loadingByCase[currentCase?.id ?? ""] ?? false;
   const [violation, setViolation] = useState<ViolationInfo | null>(null);
   const [isSuspended, setIsSuspended] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -127,30 +131,11 @@ export default function RespiratoryTraining({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, evalItemsLoaded]);
 
-  // 消息变化时实时保存到当前病例的记录中
-  useEffect(() => {
-    if (currentCase && messages.length > 0) {
-      setMessagesByCase((prev) => ({
-        ...prev,
-        [currentCase.id]: messages,
-      }));
-    }
-  }, [messages, currentCase]);
-
   const handleCaseClick = (caseItem: PatientCase) => {
     if (!nameSubmitted || !doctorName.trim()) return;
     if (caseItem.id === currentCase?.id) return;
 
-    // 切换前保存当前病例的消息记录
-    if (currentCase && messages.length > 0) {
-      setMessagesByCase((prev) => ({
-        ...prev,
-        [currentCase.id]: messages.filter(m => !m.isStreaming || m.content),
-      }));
-    }
-
-    // 清除加载/评估/暂停状态
-    setIsLoading(false);
+    // 不中断后台加载，只切换当前展示的病例
     setIsEvaluating(false);
     setIsSuspended(false);
     setViolation(null);
@@ -158,24 +143,21 @@ export default function RespiratoryTraining({
 
     setCurrentCase(caseItem);
 
-    // 检查是否有该病例的历史记录，有则恢复，没有则初始化
-    const savedMessages = messagesByCase[caseItem.id];
-    if (savedMessages && savedMessages.length > 0) {
-      setMessages(savedMessages);
-    } else {
+    // 如果该病例还没有消息记录，初始化首条消息（LLM 模式用主诉开头）
+    if (!messagesByCase[caseItem.id] || messagesByCase[caseItem.id].length === 0) {
       const isBotMode = Boolean((caseItem as any).botId);
-      if (isBotMode) {
-        // Bot 模式：消息初始为空，由用户点击"开始"触发
-        setMessages([]);
-      } else {
+      if (!isBotMode) {
         // LLM 模式：用主诉作为患者首条消息
-        setMessages([
-          {
-            role: "patient",
-            content: caseItem.patientProfile.complaint,
-            timestamp: new Date(),
-          },
-        ]);
+        setMessagesByCase((prev) => ({
+          ...prev,
+          [caseItem.id]: [
+            {
+              role: "patient",
+              content: caseItem.patientProfile.complaint,
+              timestamp: new Date(),
+            },
+          ],
+        }));
       }
     }
 
@@ -191,7 +173,6 @@ export default function RespiratoryTraining({
   const handleBackToHome = () => {
     setView("home");
     setCurrentCase(null);
-    setMessages([]);
     setViolation(null);
     setIsSuspended(false);
     setEvaluation(null);
@@ -214,19 +195,22 @@ export default function RespiratoryTraining({
   // 直接开始对话（Bot模式用）：不显示医生消息，直接获取患者开场白
   const startConversation = async () => {
     if (!currentCase || isLoading || isSuspended || isEvaluating) return;
-    setIsLoading(true);
+    const caseId = currentCase.id;
+
+    setLoadingByCase((prev) => ({ ...prev, [caseId]: true }));
 
     // 立即显示患者消息气泡（loading态），让用户知道开始了
-    setMessages([
-      { role: "patient", content: "", timestamp: new Date(), isStreaming: true },
-    ]);
+    setMessagesByCase((prev) => ({
+      ...prev,
+      [caseId]: [{ role: "patient", content: "", timestamp: new Date(), isStreaming: true }],
+    }));
 
     try {
       const res = await fetch("/api/respiratory/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          caseId: currentCase.id,
+          caseId,
           action: "chat",
           messages: [
             { role: "user", content: "开始" },
@@ -255,13 +239,16 @@ export default function RespiratoryTraining({
               const data = JSON.parse(line.slice(6));
               if (data.content) {
                 fullContent += data.content;
-                setMessages((prev) => {
-                  const updated = [...prev];
-                  updated[updated.length - 1] = {
-                    ...updated[updated.length - 1],
-                    content: fullContent,
-                  };
-                  return updated;
+                setMessagesByCase((prev) => {
+                  const arr = prev[caseId] ?? [];
+                  const updated = [...arr];
+                  if (updated.length > 0) {
+                    updated[updated.length - 1] = {
+                      ...updated[updated.length - 1],
+                      content: fullContent,
+                    };
+                  }
+                  return { ...prev, [caseId]: updated };
                 });
               } else if (data.error) {
                 throw new Error(data.error);
@@ -274,53 +261,63 @@ export default function RespiratoryTraining({
       }
 
       // 流式结束，标记为非streaming
-      setMessages((prev) => {
-        const updated = [...prev];
+      setMessagesByCase((prev) => {
+        const arr = prev[caseId] ?? [];
+        const updated = [...arr];
         if (updated.length > 0) {
           updated[updated.length - 1] = {
             ...updated[updated.length - 1],
             isStreaming: false,
           };
         }
-        return updated;
+        return { ...prev, [caseId]: updated };
       });
     } catch (error) {
       console.error("发送失败:", error);
       // 失败时清空消息，回到欢迎界面
-      setMessages([]);
+      setMessagesByCase((prev) => {
+        const next = { ...prev };
+        delete next[caseId];
+        return next;
+      });
     } finally {
-      setIsLoading(false);
+      setLoadingByCase((prev) => ({ ...prev, [caseId]: false }));
     }
   };
 
   const sendMessage = async (text?: string) => {
     const messageText = text ?? inputValue.trim();
     if (!messageText || !currentCase || isLoading || isSuspended || isEvaluating) return;
+    const caseId = currentCase.id;
 
     const doctorMessage = messageText;
     setInputValue("");
 
-    const newMessages: ChatMessage[] = [
-      ...messages,
-      { role: "doctor", content: doctorMessage, timestamp: new Date() },
-    ];
-    setMessages(newMessages);
-    setIsLoading(true);
+    // 先把医生消息追加到该病例的记录中
+    setMessagesByCase((prev) => {
+      const arr = prev[caseId] ?? [];
+      return {
+        ...prev,
+        [caseId]: [...arr, { role: "doctor", content: doctorMessage, timestamp: new Date() }],
+      };
+    });
+    setLoadingByCase((prev) => ({ ...prev, [caseId]: true }));
 
     try {
+      // 获取发送时的最新消息列表（用于构造请求）
+      const currentMsgs = (messagesByCase[caseId] ?? []).filter((m) => m.role !== "system");
+
       // 直接发送给智能体，违规判断由智能体决定
       const res = await fetch("/api/respiratory/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          caseId: currentCase.id,
+          caseId,
           action: "chat",
-          messages: newMessages
-            .filter((m) => m.role !== "system")
-            .map((m) => ({
-              role: m.role === "doctor" ? "user" : "assistant",
-              content: m.content,
-            })),
+          messages: currentMsgs.map((m) => ({
+            role: m.role === "doctor" ? "user" : "assistant",
+            content: m.content,
+          })),
           doctorName: doctorName.trim(),
         }),
       });
@@ -333,10 +330,14 @@ export default function RespiratoryTraining({
       const decoder = new TextDecoder();
       let fullContent = "";
 
-      setMessages((prev) => [
-        ...prev,
-        { role: "patient", content: "", timestamp: new Date(), isStreaming: true },
-      ]);
+      // 先添加一条空的患者消息（流式中）
+      setMessagesByCase((prev) => {
+        const arr = prev[caseId] ?? [];
+        return {
+          ...prev,
+          [caseId]: [...arr, { role: "patient", content: "", timestamp: new Date(), isStreaming: true }],
+        };
+      });
 
       if (reader) {
         while (true) {
@@ -350,13 +351,15 @@ export default function RespiratoryTraining({
                 const data = JSON.parse(line.slice(6));
                 if (data.content) {
                   fullContent += data.content;
-                  setMessages((prev) =>
-                    prev.map((m, i) =>
-                      i === prev.length - 1 && m.isStreaming
-                        ? { ...m, content: fullContent }
-                        : m
-                    )
-                  );
+                  setMessagesByCase((prev) => {
+                    const arr = prev[caseId] ?? [];
+                    const updated = [...arr];
+                    const lastIdx = updated.length - 1;
+                    if (lastIdx >= 0 && updated[lastIdx].isStreaming) {
+                      updated[lastIdx] = { ...updated[lastIdx], content: fullContent };
+                    }
+                    return { ...prev, [caseId]: updated };
+                  });
                 }
               } catch {
                 // ignore
@@ -366,9 +369,12 @@ export default function RespiratoryTraining({
         }
       }
 
-      setMessages((prev) =>
-        prev.map((m) => (m.isStreaming ? { ...m, isStreaming: false } : m))
-      );
+      // 流式结束，标记为非streaming
+      setMessagesByCase((prev) => {
+        const arr = prev[caseId] ?? [];
+        const updated = arr.map((m) => (m.isStreaming ? { ...m, isStreaming: false } : m));
+        return { ...prev, [caseId]: updated };
+      });
 
       // 检测智能体回复是否为违规教育内容（由智能体规则判断）
       const isViolationReply =
@@ -378,7 +384,6 @@ export default function RespiratoryTraining({
         fullContent.includes("违规性质");
 
       if (isViolationReply) {
-        // 从回复文本中提取违规信息
         const categoryMatch = fullContent.match(/触犯条款[：:]\s*\[?([^\]\n]+)\]?/);
         const severityMatch = fullContent.match(/违规性质[：:]\s*\[?([^\]\n]+)\]?/);
         const categoryLabel = categoryMatch?.[1]?.trim() || "违规";
@@ -396,7 +401,6 @@ export default function RespiratoryTraining({
         });
         setViolationCount((prev) => prev + 1);
 
-        // 严重违规自动暂停问诊
         if (isSevere) {
           setIsSuspended(true);
         }
@@ -404,7 +408,7 @@ export default function RespiratoryTraining({
     } catch (error) {
       console.error("发送失败:", error);
     } finally {
-      setIsLoading(false);
+      setLoadingByCase((prev) => ({ ...prev, [caseId]: false }));
     }
   };
 
@@ -600,7 +604,18 @@ export default function RespiratoryTraining({
 
   const handleRetry = () => {
     if (currentCase) {
-      handleCaseClick(currentCase);
+      // 清除当前病例的所有状态
+      const caseId = currentCase.id;
+      setMessagesByCase((prev) => {
+        const next = { ...prev };
+        delete next[caseId];
+        return next;
+      });
+      setLoadingByCase((prev) => ({ ...prev, [caseId]: false }));
+      setViolation(null);
+      setIsSuspended(false);
+      setIsEvaluating(false);
+      setEvaluation(null);
     }
   };
 
@@ -878,6 +893,7 @@ export default function RespiratoryTraining({
                 {currentDept.cases.map((c: any, idx: number) => {
                   const isActive = c.id === currentCase?.id;
                   const hasHistory = !!messagesByCase[c.id] && messagesByCase[c.id].length > 0;
+                  const isCaseLoading = loadingByCase[c.id] ?? false;
                   return (
                     <button
                       key={c.id}
@@ -889,7 +905,13 @@ export default function RespiratoryTraining({
                           : "bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300"
                       } disabled:opacity-50 disabled:cursor-not-allowed`}
                     >
-                      {hasHistory && !isActive && (
+                      {isCaseLoading && (
+                        <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] rounded-full" title="回复中">
+                          <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse" />
+                          回复中
+                        </div>
+                      )}
+                      {!isCaseLoading && hasHistory && !isActive && (
                         <div className="absolute top-2 right-2 w-2 h-2 bg-teal-500 rounded-full" title="已有对话记录" />
                       )}
                       <div className="flex items-center gap-2">

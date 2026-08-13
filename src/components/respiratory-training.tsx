@@ -106,6 +106,8 @@ export default function RespiratoryTraining({
   // Chat state
   const [currentCase, setCurrentCase] = useState<PatientCase | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // 按病例id保存对话记录，切换病例时恢复
+  const [messagesByCase, setMessagesByCase] = useState<Record<string, ChatMessage[]>>({});
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [violation, setViolation] = useState<ViolationInfo | null>(null);
@@ -125,23 +127,50 @@ export default function RespiratoryTraining({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, evalItemsLoaded]);
 
+  // 消息变化时实时保存到当前病例的记录中
+  useEffect(() => {
+    if (currentCase && messages.length > 0) {
+      setMessagesByCase((prev) => ({
+        ...prev,
+        [currentCase.id]: messages,
+      }));
+    }
+  }, [messages, currentCase]);
+
   const handleCaseClick = (caseItem: PatientCase) => {
     if (!nameSubmitted || !doctorName.trim()) return;
-    setCurrentCase(caseItem);
-    const isBotMode = Boolean((caseItem as any).botId);
-    if (isBotMode) {
-      // Bot 模式：消息初始为空，由 useEffect 自动发送"开始"触发 Bot 返回首条消息
-      setMessages([]);
-    } else {
-      // LLM 模式：用主诉作为患者首条消息
-      setMessages([
-        {
-          role: "patient",
-          content: caseItem.patientProfile.complaint,
-          timestamp: new Date(),
-        },
-      ]);
+
+    // 切换前保存当前病例的消息记录
+    if (currentCase && messages.length > 0) {
+      setMessagesByCase((prev) => ({
+        ...prev,
+        [currentCase.id]: messages,
+      }));
     }
+
+    setCurrentCase(caseItem);
+
+    // 检查是否有该病例的历史记录，有则恢复，没有则初始化
+    const savedMessages = messagesByCase[caseItem.id];
+    if (savedMessages && savedMessages.length > 0) {
+      setMessages(savedMessages);
+    } else {
+      const isBotMode = Boolean((caseItem as any).botId);
+      if (isBotMode) {
+        // Bot 模式：消息初始为空，由用户点击"开始"触发
+        setMessages([]);
+      } else {
+        // LLM 模式：用主诉作为患者首条消息
+        setMessages([
+          {
+            role: "patient",
+            content: caseItem.patientProfile.complaint,
+            timestamp: new Date(),
+          },
+        ]);
+      }
+    }
+
     setViolation(null);
     setIsSuspended(false);
     setEvaluation(null);
@@ -830,17 +859,21 @@ export default function RespiratoryTraining({
               <div className="space-y-2">
                 {currentDept.cases.map((c: any, idx: number) => {
                   const isActive = c.id === currentCase?.id;
+                  const hasHistory = !!messagesByCase[c.id] && messagesByCase[c.id].length > 0;
                   return (
                     <button
                       key={c.id}
                       onClick={() => handleCaseClick(c)}
                       disabled={isLoading || isEvaluating}
-                      className={`w-full text-left p-3 rounded-lg border transition-colors ${
+                      className={`w-full text-left p-3 rounded-lg border transition-colors relative ${
                         isActive
                           ? "bg-teal-50 border-teal-300"
                           : "bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300"
                       } disabled:opacity-50 disabled:cursor-not-allowed`}
                     >
+                      {hasHistory && !isActive && (
+                        <div className="absolute top-2 right-2 w-2 h-2 bg-teal-500 rounded-full" title="已有对话记录" />
+                      )}
                       <div className="flex items-center gap-2">
                         <div
                           className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
@@ -857,6 +890,7 @@ export default function RespiratoryTraining({
                           </div>
                           <div className="text-xs text-slate-500 truncate">
                             {c.patientProfile?.age}岁{c.patientProfile?.gender}性
+                            {hasHistory && !isActive && <span className="text-teal-600 ml-1">· 已训练</span>}
                           </div>
                         </div>
                       </div>

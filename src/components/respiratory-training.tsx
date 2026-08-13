@@ -1052,8 +1052,8 @@ export default function RespiratoryTraining({
                       msg.role === "doctor" ? "justify-end" : "justify-start"
                     }`}
                   >
-                    <div
-                      className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                      <div
+                      className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
                         msg.role === "doctor"
                           ? "bg-[#0F766E] text-white rounded-br-md"
                           : "bg-white border border-slate-200 text-slate-800 rounded-bl-md"

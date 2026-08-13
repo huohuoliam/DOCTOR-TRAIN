@@ -19,6 +19,9 @@ import {
   AlertTriangle,
   Clock,
   ChevronRight,
+  CheckCircle,
+  XCircle,
+  FileEdit,
 } from "lucide-react";
 
 const ADMIN_PASSWORD = "admin123";
@@ -53,6 +56,13 @@ export type TrainingRecord = {
   evaluationItems?: EvaluationItem[];
   messages?: ChatMessage[];
   patientInfo?: string;
+  manualReview?: {
+    status: "pending" | "passed" | "failed";
+    problemSummary?: string;
+    comment?: string;
+    reviewedBy?: string;
+    reviewedAt?: number;
+  };
 };
 
 type AdminPanelProps = {
@@ -235,6 +245,11 @@ function exportToCSV(records: TrainingRecord[]) {
     "训练时长(秒)",
     "完成时间",
     "评估总结",
+    "审核状态",
+    "审核问题总结",
+    "审核评语",
+    "审核人",
+    "审核时间",
   ];
   const rows = records.map((r) => [
     r.id,
@@ -249,6 +264,17 @@ function exportToCSV(records: TrainingRecord[]) {
     r.duration,
     formatDateFull(r.completedAt),
     (r.evaluationSummary || "").replace(/\n/g, " "),
+    r.manualReview?.status === "passed"
+      ? "已通过"
+      : r.manualReview?.status === "failed"
+      ? "未通过"
+      : "待审核",
+    (r.manualReview?.problemSummary || "").replace(/\n/g, " "),
+    (r.manualReview?.comment || "").replace(/\n/g, " "),
+    r.manualReview?.reviewedBy || "",
+    r.manualReview?.reviewedAt
+      ? formatDateFull(r.manualReview.reviewedAt)
+      : "",
   ]);
 
   const csvContent =
@@ -621,7 +647,20 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
 
       {/* 详情弹窗 */}
       {selectedRecord && (
-        <RecordDetail record={selectedRecord} onClose={() => setSelectedRecord(null)} />
+        <RecordDetail
+          record={selectedRecord}
+          onClose={() => setSelectedRecord(null)}
+          onSaveReview={(recordId, review) => {
+            const updated = records.map((r) =>
+              r.id === recordId
+                ? { ...r, manualReview: review }
+                : r
+            );
+            setRecords(updated);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+            setSelectedRecord(updated.find((r) => r.id === recordId) || null);
+          }}
+        />
       )}
     </div>
   );
@@ -681,6 +720,7 @@ function RecordsTable({
             <th className="px-4 py-3 font-medium">等级</th>
             <th className="px-4 py-3 font-medium">对话轮数</th>
             <th className="px-4 py-3 font-medium">违规</th>
+            <th className="px-4 py-3 font-medium">审核状态</th>
             <th className="px-4 py-3 font-medium">完成时间</th>
             {!simple && <th className="px-4 py-3 font-medium">操作</th>}
           </tr>
@@ -720,6 +760,21 @@ function RecordsTable({
                   {record.violations} 次
                 </span>
               </td>
+              <td className="px-4 py-3">
+                {record.manualReview?.status === "passed" && (
+                  <span className="inline-flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
+                    <CheckCircle className="w-3 h-3" /> 已通过
+                  </span>
+                )}
+                {record.manualReview?.status === "failed" && (
+                  <span className="inline-flex items-center gap-1 text-xs text-red-500 bg-red-50 px-2 py-0.5 rounded-full">
+                    <XCircle className="w-3 h-3" /> 未通过
+                  </span>
+                )}
+                {(!record.manualReview?.status || record.manualReview.status === "pending") && (
+                  <span className="text-xs text-[#999]">待审核</span>
+                )}
+              </td>
               <td className="px-4 py-3 text-[#999] text-xs">{formatDate(record.completedAt)}</td>
               {!simple && (
                 <td className="px-4 py-3">
@@ -745,7 +800,7 @@ function RecordsTable({
           {records.length === 0 && (
             <tr>
               <td
-                colSpan={simple ? 8 : 9}
+                colSpan={simple ? 9 : 10}
                 className="px-4 py-12 text-center text-[#999]"
               >
                 暂无训练记录
@@ -759,10 +814,34 @@ function RecordsTable({
 }
 
 // 记录详情弹窗
-function RecordDetail({ record, onClose }: { record: TrainingRecord; onClose: () => void }) {
+function RecordDetail({
+  record,
+  onClose,
+  onSaveReview,
+}: {
+  record: TrainingRecord;
+  onClose: () => void;
+  onSaveReview: (recordId: string, review: NonNullable<TrainingRecord["manualReview"]>) => void;
+}) {
   const [activeDetailTab, setActiveDetailTab] = useState<"basic" | "chat" | "evaluation">(
     record.evaluationItems && record.evaluationItems.length > 0 ? "basic" : "basic"
   );
+  const [reviewForm, setReviewForm] = useState({
+    status: record.manualReview?.status || ("pending" as const),
+    problemSummary: record.manualReview?.problemSummary || "",
+    comment: record.manualReview?.comment || "",
+  });
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSaveReview = async () => {
+    setIsSaving(true);
+    onSaveReview(record.id, {
+      ...reviewForm,
+      reviewedBy: "运营管理员",
+      reviewedAt: Date.now(),
+    });
+    setTimeout(() => setIsSaving(false), 500);
+  };
 
   return (
     <div className="fixed inset-0 z-[110] bg-black/50 flex items-center justify-center p-4">
@@ -836,33 +915,135 @@ function RecordDetail({ record, onClose }: { record: TrainingRecord; onClose: ()
           )}
 
           {activeDetailTab === "chat" && (
-            <div className="space-y-3">
-              {record.messages && record.messages.length > 0 ? (
-                record.messages.map((msg, idx) => (
-                  <div
-                    key={idx}
-                    className={`flex ${msg.role === "doctor" ? "justify-end" : "justify-start"}`}
-                  >
+            <div className="flex gap-5 h-full">
+              {/* 左侧：对话记录 */}
+              <div className="flex-1 overflow-y-auto space-y-3 pr-3">
+                {record.messages && record.messages.length > 0 ? (
+                  record.messages.map((msg, idx) => (
                     <div
-                      className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm ${
-                        msg.role === "doctor"
-                          ? "bg-[#37B092] text-white rounded-br-sm"
-                          : "bg-gray-100 text-[#333] rounded-bl-sm"
-                      }`}
+                      key={idx}
+                      className={`flex ${msg.role === "doctor" ? "justify-end" : "justify-start"}`}
                     >
-                      <div className="text-xs opacity-60 mb-1">
-                        {msg.role === "doctor" ? "医生" : "患者"}
+                      <div
+                        className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm ${
+                          msg.role === "doctor"
+                            ? "bg-[#37B092] text-white rounded-br-sm"
+                            : "bg-gray-100 text-[#333] rounded-bl-sm"
+                        }`}
+                      >
+                        <div className="text-xs opacity-60 mb-1">
+                          {msg.role === "doctor" ? "医生" : "患者"}
+                        </div>
+                        <div className="leading-relaxed whitespace-pre-wrap">{msg.content}</div>
                       </div>
-                      <div className="leading-relaxed whitespace-pre-wrap">{msg.content}</div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-12 text-[#999] text-sm">
+                    <MessageSquare className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                    暂无对话记录
+                  </div>
+                )}
+              </div>
+
+              {/* 右侧：人工审核侧栏 */}
+              <div className="w-80 flex-shrink-0 border-l border-[#eeeeee] pl-5 -my-6 py-6 pr-2">
+                <div className="sticky top-0">
+                  <div className="flex items-center gap-2 mb-5">
+                    <FileEdit className="w-5 h-5 text-[#37B092]" />
+                    <h4 className="font-semibold text-[#1a1a1a]">评估</h4>
+                    {reviewForm.status === "passed" && (
+                      <span className="ml-auto text-xs bg-green-50 text-green-600 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <CheckCircle className="w-3 h-3" /> 已通过
+                      </span>
+                    )}
+                    {reviewForm.status === "failed" && (
+                      <span className="ml-auto text-xs bg-red-50 text-red-500 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <XCircle className="w-3 h-3" /> 未通过
+                      </span>
+                    )}
+                    {reviewForm.status === "pending" && (
+                      <span className="ml-auto text-xs bg-gray-100 text-[#666] px-2 py-0.5 rounded-full">
+                        待审核
+                      </span>
+                    )}
+                  </div>
+
+                  {/* 问题总结 */}
+                  <div className="mb-4">
+                    <label className="block text-sm text-[#333] mb-2 font-medium">
+                      问题总结
+                    </label>
+                    <textarea
+                      value={reviewForm.problemSummary}
+                      onChange={(e) => setReviewForm({ ...reviewForm, problemSummary: e.target.value })}
+                      placeholder="记录本次训练存在的问题..."
+                      className="w-full h-28 px-3 py-2 text-sm border border-[#eeeeee] rounded-lg resize-none focus:outline-none focus:border-[#37B092] placeholder:text-[#bbb]"
+                    />
+                  </div>
+
+                  {/* 总结评语 */}
+                  <div className="mb-5">
+                    <label className="block text-sm text-[#333] mb-2 font-medium">
+                      总结评语
+                    </label>
+                    <textarea
+                      value={reviewForm.comment}
+                      onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                      placeholder="填写整体评价和建议..."
+                      className="w-full h-28 px-3 py-2 text-sm border border-[#eeeeee] rounded-lg resize-none focus:outline-none focus:border-[#37B092] placeholder:text-[#bbb]"
+                    />
+                  </div>
+
+                  {/* 训练结果 */}
+                  <div className="mb-5">
+                    <label className="block text-sm text-[#333] mb-2 font-medium">
+                      训练结果
+                    </label>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => setReviewForm({ ...reviewForm, status: "passed" })}
+                        className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                          reviewForm.status === "passed"
+                            ? "bg-[#37B092] text-white"
+                            : "bg-gray-50 text-[#666] border border-[#eeeeee] hover:bg-gray-100"
+                        }`}
+                      >
+                        <CheckCircle className="w-4 h-4" />
+                        通过
+                      </button>
+                      <button
+                        onClick={() => setReviewForm({ ...reviewForm, status: "failed" })}
+                        className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                          reviewForm.status === "failed"
+                            ? "bg-red-500 text-white"
+                            : "bg-gray-50 text-[#666] border border-[#eeeeee] hover:bg-gray-100"
+                        }`}
+                      >
+                        <XCircle className="w-4 h-4" />
+                        未通过
+                      </button>
                     </div>
                   </div>
-                ))
-              ) : (
-                <div className="text-center py-12 text-[#999] text-sm">
-                  <MessageSquare className="w-10 h-10 mx-auto mb-2 opacity-30" />
-                  暂无对话记录
+
+                  {/* 保存按钮 */}
+                  <button
+                    onClick={handleSaveReview}
+                    disabled={isSaving}
+                    className="w-full py-2.5 bg-[#37B092] text-white rounded-lg text-sm font-medium hover:bg-[#2D9A7E] transition-colors disabled:opacity-50"
+                  >
+                    {isSaving ? "保存中..." : "保存评估"}
+                  </button>
+
+                  {/* 审核信息 */}
+                  {record.manualReview?.reviewedAt && (
+                    <div className="mt-4 text-xs text-[#999] text-center">
+                      {record.manualReview.reviewedBy && `审核人：${record.manualReview.reviewedBy} · `}
+                      上次审核：{formatDateFull(record.manualReview.reviewedAt)}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           )}
 

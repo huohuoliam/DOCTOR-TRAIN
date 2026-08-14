@@ -603,8 +603,8 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
         </div>
 
         {/* 右侧：详情面板 */}
-        <div className="w-[48%] min-w-[520px] border-l border-[#eeeeee] bg-white flex-shrink-0 overflow-hidden">
-          {selectedRecord ? (
+        {selectedRecord && (
+          <div className="w-[48%] min-w-[520px] border-l border-[#eeeeee] bg-white flex-shrink-0 overflow-hidden">
             <RecordDetail
               record={selectedRecord}
               onClose={() => setSelectedRecord(null)}
@@ -620,12 +620,8 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
               }}
               inline
             />
-          ) : (
-            <div className="h-full flex items-center justify-center text-[#999] text-sm">
-              请选择一条记录查看详情
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

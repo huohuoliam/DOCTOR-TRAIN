@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo } from "react";
 import {
   BarChart3,
+  Users,
+  Activity,
   Award,
   Search,
   Filter,
@@ -333,6 +335,31 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     });
   }, [records, searchText, deptFilter]);
 
+  // 统计数据
+  const stats = useMemo(() => {
+    const totalTrainings = records.length;
+    const uniqueDoctors = new Set(records.map((r) => r.doctorId)).size;
+    const avgScore =
+      totalTrainings > 0
+        ? Math.round(records.reduce((sum, r) => sum + r.score, 0) / totalTrainings)
+        : 0;
+    const totalViolations = records.reduce((sum, r) => sum + r.violations, 0);
+
+    // 各科室训练次数
+    const deptStats: Record<string, number> = {};
+    records.forEach((r) => {
+      deptStats[r.department] = (deptStats[r.department] || 0) + 1;
+    });
+
+    // 等级分布
+    const levelStats: Record<string, number> = { 优秀: 0, 良好: 0, 合格: 0, 待提升: 0 };
+    records.forEach((r) => {
+      if (levelStats[r.level] !== undefined) levelStats[r.level]++;
+    });
+
+    return { totalTrainings, uniqueDoctors, avgScore, totalViolations, deptStats, levelStats };
+  }, [records]);
+
   // 选中记录同步：默认选中第一条，筛选变化时若当前选中不在结果中则切换
   useEffect(() => {
     if (filteredRecords.length === 0) {
@@ -447,6 +474,61 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
         {/* 左侧：训练记录列表 */}
         <div className="flex-1 overflow-y-auto p-6">
           <div className="max-w-none space-y-4">
+            {/* 数据卡片 */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <StatCard icon={Activity} iconColor="bg-[#37B092]" label="训练总次数" value={stats.totalTrainings} unit="次" />
+              <StatCard icon={Users} iconColor="bg-[#1677ff]" label="参与医生数" value={stats.uniqueDoctors} unit="人" />
+              <StatCard icon={Award} iconColor="bg-[#f59e0b]" label="平均得分" value={stats.avgScore} unit="分" />
+              <StatCard icon={FileText} iconColor="bg-[#dc2626]" label="违规总次数" value={stats.totalViolations} unit="次" />
+            </div>
+
+            {/* 分布图表 */}
+            <div className="grid md:grid-cols-2 gap-4">
+              {/* 科室训练分布 */}
+              <div className="bg-white rounded-xl p-5 shadow-sm">
+                <h3 className="font-semibold text-[#1a1a1a] mb-3 text-sm">科室训练分布</h3>
+                <div className="space-y-2">
+                  {Object.entries(stats.deptStats).map(([dept, count]) => {
+                    const max = Math.max(...Object.values(stats.deptStats));
+                    const pct = max > 0 ? (count / max) * 100 : 0;
+                    return (
+                      <div key={dept}>
+                        <div className="flex justify-between text-xs mb-0.5">
+                          <span className="text-[#333]">{dept}</span>
+                          <span className="text-[#999]">{count} 次</span>
+                        </div>
+                        <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-[#37B092] rounded-full transition-all"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {Object.keys(stats.deptStats).length === 0 && (
+                    <p className="text-center text-[#999] text-xs py-4">暂无数据</p>
+                  )}
+                </div>
+              </div>
+
+              {/* 等级分布 */}
+              <div className="bg-white rounded-xl p-5 shadow-sm">
+                <h3 className="font-semibold text-[#1a1a1a] mb-3 text-sm">成绩等级分布</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {Object.entries(stats.levelStats).map(([level, count]) => (
+                    <div
+                      key={level}
+                      className={`rounded-lg p-3 text-center ${getLevelBg(level)}`}
+                    >
+                      <div className="text-xl font-bold">{count}</div>
+                      <div className="text-xs mt-0.5">{level}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
             {/* 筛选栏 */}
             <div className="bg-white rounded-xl p-4 shadow-sm flex flex-wrap items-center gap-3">
               <div className="relative flex-1 min-w-[200px]">
@@ -543,6 +625,37 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
               请选择一条记录查看详情
             </div>
           )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({
+  icon: Icon,
+  iconColor,
+  label,
+  value,
+  unit,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  iconColor: string;
+  label: string;
+  value: number;
+  unit: string;
+}) {
+  return (
+    <div className="bg-white rounded-xl p-5 shadow-sm">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-sm text-[#666]">{label}</p>
+          <p className="text-2xl font-bold text-[#1a1a1a] mt-1">
+            {value}
+            <span className="text-sm font-normal text-[#999] ml-1">{unit}</span>
+          </p>
+        </div>
+        <div className={`w-10 h-10 rounded-lg ${iconColor} flex items-center justify-center`}>
+          <Icon className="w-5 h-5 text-white" />
         </div>
       </div>
     </div>

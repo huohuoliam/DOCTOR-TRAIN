@@ -601,28 +601,25 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
             )}
           </div>
         </div>
-
-        {/* 右侧：详情面板 */}
-        {selectedRecord && (
-          <div className="w-[48%] min-w-[520px] border-l border-[#eeeeee] bg-white flex-shrink-0 overflow-hidden">
-            <RecordDetail
-              record={selectedRecord}
-              onClose={() => setSelectedRecord(null)}
-              onSaveReview={(recordId, review) => {
-                const updated = records.map((r) =>
-                  r.id === recordId
-                    ? { ...r, manualReview: review }
-                    : r
-                );
-                setRecords(updated);
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-                setSelectedRecord(updated.find((r) => r.id === recordId) || null);
-              }}
-              inline
-            />
-          </div>
-        )}
       </div>
+
+      {/* 详情弹窗（全屏） */}
+      {selectedRecord && (
+        <RecordDetail
+          record={selectedRecord}
+          onClose={() => setSelectedRecord(null)}
+          onSaveReview={(recordId, review) => {
+            const updated = records.map((r) =>
+              r.id === recordId
+                ? { ...r, manualReview: review }
+                : r
+            );
+            setRecords(updated);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+            setSelectedRecord(updated.find((r) => r.id === recordId) || null);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -812,7 +809,7 @@ function RecordDetail({
 
   return (
     <div className={`${inline ? "w-full h-full" : "fixed inset-0 z-[110] bg-black/50 flex items-center justify-center p-4"}`}>
-      <div className={`bg-white ${inline ? "rounded-none w-full h-full" : "rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh]"} flex flex-col`}>
+      <div className={`bg-white ${inline ? "rounded-none w-full h-full" : "rounded-2xl shadow-2xl w-[95vw] max-w-[1400px] h-[92vh]"} flex flex-col`}>
         {/* 顶部 */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#eeeeee] flex-shrink-0">
           <div>

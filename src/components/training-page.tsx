@@ -88,14 +88,6 @@ const DEPTS: DeptCard[] = [
     url: "https://tfhcfc6wkk.coze.site",
   },
   {
-    name: "妇科2",
-    key: "gynecology2",
-    icon: "🌸",
-    color: "#FCE4EC",
-    desc: "妇科问诊强化训练\n升级版交互界面",
-    type: "internal",
-  },
-  {
     name: "心血管内科",
     key: "cardiology",
     icon: "❤️",

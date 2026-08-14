@@ -13,13 +13,6 @@ import RespiratoryTraining from "@/components/respiratory-training";
 import { gyn2Departments } from "@/lib/gynecology2-cases";
 import { AdminPanel, saveTrainingRecord } from "@/components/admin-panel";
 
-// 妇科训练病例配置
-const GYNECOLOGY_CASES = [
-  { key: "gyn-3", name: "患者3", desc: "阴道炎相关病例训练", botId: "7655588832255033385" },
-  { key: "gyn-2", name: "患者2", desc: "妇科常见病问诊训练", botId: "7655586914993045513" },
-  { key: "gyn-1", name: "患者1", desc: "基础妇科问诊训练", botId: "7655585144732467236" },
-];
-
 // 皮肤科2训练病例配置（角色扮演模式）
 const DERMATOLOGY2_CASES = [
   { key: "derm-1", name: "湿疹 — 张女士", desc: "35岁女性，双踝湿疹伴渗出，过敏性鼻炎史，保洁职业", botId: "derm-eczema" },
@@ -122,7 +115,6 @@ export default function Home() {
   };
 
   const getCasesForDept = (deptKey: string) => {
-    if (deptKey === "gynecology") return GYNECOLOGY_CASES;
     if (deptKey === "dermatology2") return DERMATOLOGY2_CASES;
     return [];
   };

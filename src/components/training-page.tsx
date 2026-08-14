@@ -31,11 +31,11 @@ const DEPTS: DeptCard[] = [
     type: "internal",
   },
   {
-    name: "妇科",
-    key: "gynecology",
-    icon: "🩺",
-    color: "#FFF0F5",
-    desc: "妇科常见疾病\n产前咨询模拟",
+    name: "妇科2",
+    key: "gynecology2",
+    icon: "🌸",
+    color: "#FCE4EC",
+    desc: "妇科问诊强化训练\n升级版交互界面",
     type: "internal",
   },
   {
@@ -86,14 +86,6 @@ const DEPTS: DeptCard[] = [
     desc: "儿科常见疾病\n小儿问诊模拟",
     type: "external",
     url: "https://tfhcfc6wkk.coze.site",
-  },
-  {
-    name: "妇科2",
-    key: "gynecology2",
-    icon: "🌸",
-    color: "#FCE4EC",
-    desc: "妇科问诊强化训练\n升级版交互界面",
-    type: "internal",
   },
   {
     name: "心血管内科",

@@ -360,7 +360,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     return { totalTrainings, uniqueDoctors, avgScore, totalViolations, deptStats, levelStats };
   }, [records]);
 
-  // 选中记录同步：默认选中第一条，筛选变化时若当前选中不在结果中则切换
+  // 筛选变化时，若当前选中记录不在结果中则清空选中
   useEffect(() => {
     if (filteredRecords.length === 0) {
       setSelectedRecord(null);
@@ -368,7 +368,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     }
     const currentMatch = filteredRecords.find((r) => r.id === selectedRecord?.id);
     if (!currentMatch) {
-      setSelectedRecord(filteredRecords[0]);
+      setSelectedRecord(null);
     }
   }, [filteredRecords]); // eslint-disable-line react-hooks/exhaustive-deps
 

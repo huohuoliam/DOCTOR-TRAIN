@@ -308,8 +308,10 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
   const [errorMsg, setErrorMsg] = useState("");
   const [records, setRecords] = useState<TrainingRecord[]>([]);
   const [searchText, setSearchText] = useState("");
-  const [deptFilter, setDeptFilter] = useState("全部");
-  const [showDeptDropdown, setShowDeptDropdown] = useState(false);
+  const [deptFilter, setDeptFilter] = useState("全部科室");
+  const [reviewFilter, setReviewFilter] = useState("全部审核状态");
+  const [doctorFilter, setDoctorFilter] = useState("全部医生");
+  const [activeDropdown, setActiveDropdown] = useState<"dept" | "review" | "doctor" | null>(null);
   const [selectedRecord, setSelectedRecord] = useState<TrainingRecord | null>(null);
 
   useEffect(() => {
@@ -318,22 +320,42 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     }
   }, [isLoggedIn]);
 
+  // 点击外部关闭下拉
+  useEffect(() => {
+    if (!activeDropdown) return;
+    const handler = () => setActiveDropdown(null);
+    document.addEventListener("click", handler);
+    return () => document.removeEventListener("click", handler);
+  }, [activeDropdown]);
+
   const departments = useMemo(() => {
     const depts = new Set(records.map((r) => r.department));
-    return ["全部", ...Array.from(depts)];
+    return ["全部科室", ...Array.from(depts)];
+  }, [records]);
+
+  const reviewStatuses = ["全部审核状态", "待审核", "已通过", "未通过"];
+
+  const doctors = useMemo(() => {
+    const docSet = new Set(records.map((r) => r.doctorName));
+    return ["全部医生", ...Array.from(docSet)];
   }, [records]);
 
   const filteredRecords = useMemo(() => {
     return records.filter((r) => {
       const matchSearch =
         !searchText ||
-        r.doctorName.includes(searchText) ||
         r.caseName.includes(searchText) ||
         r.doctorId.includes(searchText);
-      const matchDept = deptFilter === "全部" || r.department === deptFilter;
-      return matchSearch && matchDept;
+      const matchDept = deptFilter === "全部科室" || r.department === deptFilter;
+      const matchReview =
+        reviewFilter === "全部审核状态" ||
+        (reviewFilter === "待审核" && !r.manualReview) ||
+        (reviewFilter === "已通过" && r.manualReview?.status === "passed") ||
+        (reviewFilter === "未通过" && r.manualReview?.status === "failed");
+      const matchDoctor = doctorFilter === "全部医生" || r.doctorName === doctorFilter;
+      return matchSearch && matchDept && matchReview && matchDoctor;
     });
-  }, [records, searchText, deptFilter]);
+  }, [records, searchText, deptFilter, reviewFilter, doctorFilter]);
 
   // 统计数据
   const stats = useMemo(() => {
@@ -531,34 +553,26 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
 
             {/* 筛选栏 */}
             <div className="bg-white rounded-xl p-4 shadow-sm flex flex-wrap items-center gap-3">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-4 h-4 text-[#999] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  placeholder="搜索医生姓名/工号/病例"
-                  className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#eeeeee] text-sm focus:outline-none focus:border-[#37B092]"
-                />
-              </div>
-
-              <div className="relative">
+              {/* 科室下拉 */}
+              <div className="relative" onClick={(e) => e.stopPropagation()}>
                 <button
-                  onClick={() => setShowDeptDropdown(!showDeptDropdown)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[#eeeeee] text-sm text-[#333] hover:bg-gray-50"
+                  onClick={() => setActiveDropdown(activeDropdown === "dept" ? null : "dept")}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[#eeeeee] text-sm text-[#333] hover:bg-gray-50 min-w-[130px] justify-between"
                 >
-                  <Filter className="w-4 h-4 text-[#999]" />
-                  {deptFilter}
+                  <span className="flex items-center gap-2">
+                    <Filter className="w-4 h-4 text-[#999]" />
+                    {deptFilter}
+                  </span>
                   <ChevronDown className="w-4 h-4 text-[#999]" />
                 </button>
-                {showDeptDropdown && (
-                  <div className="absolute top-full left-0 mt-1 w-36 bg-white rounded-lg shadow-lg border border-[#eeeeee] py-1 z-10">
+                {activeDropdown === "dept" && (
+                  <div className="absolute top-full left-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-[#eeeeee] py-1 z-10 max-h-60 overflow-y-auto">
                     {departments.map((dept) => (
                       <button
                         key={dept}
                         onClick={() => {
                           setDeptFilter(dept);
-                          setShowDeptDropdown(false);
+                          setActiveDropdown(null);
                         }}
                         className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${
                           deptFilter === dept ? "text-[#37B092] font-medium" : "text-[#333]"
@@ -569,6 +583,82 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                     ))}
                   </div>
                 )}
+              </div>
+
+              {/* 审核状态下拉 */}
+              <div className="relative" onClick={(e) => e.stopPropagation()}>
+                <button
+                  onClick={() => setActiveDropdown(activeDropdown === "review" ? null : "review")}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[#eeeeee] text-sm text-[#333] hover:bg-gray-50 min-w-[140px] justify-between"
+                >
+                  <span className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#999]" />
+                    {reviewFilter}
+                  </span>
+                  <ChevronDown className="w-4 h-4 text-[#999]" />
+                </button>
+                {activeDropdown === "review" && (
+                  <div className="absolute top-full left-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-[#eeeeee] py-1 z-10">
+                    {reviewStatuses.map((status) => (
+                      <button
+                        key={status}
+                        onClick={() => {
+                          setReviewFilter(status);
+                          setActiveDropdown(null);
+                        }}
+                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${
+                          reviewFilter === status ? "text-[#37B092] font-medium" : "text-[#333]"
+                        }`}
+                      >
+                        {status}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* 医生姓名下拉 */}
+              <div className="relative" onClick={(e) => e.stopPropagation()}>
+                <button
+                  onClick={() => setActiveDropdown(activeDropdown === "doctor" ? null : "doctor")}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[#eeeeee] text-sm text-[#333] hover:bg-gray-50 min-w-[140px] justify-between"
+                >
+                  <span className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[#999]" />
+                    {doctorFilter}
+                  </span>
+                  <ChevronDown className="w-4 h-4 text-[#999]" />
+                </button>
+                {activeDropdown === "doctor" && (
+                  <div className="absolute top-full left-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-[#eeeeee] py-1 z-10 max-h-60 overflow-y-auto">
+                    {doctors.map((doc) => (
+                      <button
+                        key={doc}
+                        onClick={() => {
+                          setDoctorFilter(doc);
+                          setActiveDropdown(null);
+                        }}
+                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${
+                          doctorFilter === doc ? "text-[#37B092] font-medium" : "text-[#333]"
+                        }`}
+                      >
+                        {doc}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* 搜索框 */}
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-4 h-4 text-[#999] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="搜索工号/病例"
+                  className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#eeeeee] text-sm focus:outline-none focus:border-[#37B092]"
+                />
               </div>
 
               <div className="text-sm text-[#999] ml-auto">

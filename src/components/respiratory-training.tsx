@@ -1278,7 +1278,7 @@ export default function RespiratoryTraining({
               </div>
 
               {/* Input */}
-              <div className="pt-3 border-t border-slate-200 mt-3">
+              <div className="pt-3 border-t border-slate-200 mt-3 pr-20 sm:pr-24">
                 <div className="bg-white rounded-xl border border-slate-200 focus-within:border-[#0F766E] focus-within:ring-2 focus-within:ring-[#0F766E]/10 transition-all">
                   <textarea
                     ref={inputRef}

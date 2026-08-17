@@ -514,10 +514,24 @@ export default function RespiratoryTraining({
         finalScore = totalScore;
       }
 
-      // 尝试提取等级
-      const levelMatch = fullReport.match(/表现评级[：:]\s*(\S+)/) || fullReport.match(/等级[：:]\s*(\S+)/);
+      // 尝试提取等级（多种格式）
+      const levelMatch =
+        fullReport.match(/综合评级[：:=]\s*([^\n]+)/) ||
+        fullReport.match(/表现评级[：:=]\s*([^\n]+)/) ||
+        fullReport.match(/评估等级[：:=]\s*([^\n]+)/) ||
+        fullReport.match(/等级评定[：:=]\s*([^\n]+)/) ||
+        fullReport.match(/评级[：:=]\s*([^\n]+)/) ||
+        fullReport.match(/等级[：:=]\s*([^\n]+)/);
       if (levelMatch) {
-        finalLevel = levelMatch[1];
+        finalLevel = levelMatch[1].trim();
+      }
+      // 如果文本没解析到，根据分数计算等级
+      if (!finalLevel || finalLevel === "评估中...") {
+        if (finalScore >= 90) finalLevel = "优秀";
+        else if (finalScore >= 80) finalLevel = "良好";
+        else if (finalScore >= 70) finalLevel = "中等";
+        else if (finalScore >= 60) finalLevel = "合格";
+        else finalLevel = "不合格";
       }
 
       // 1. 尝试从"得分逻辑"里提取扣分项（格式：- [描述] [—\-–] [分值]分）

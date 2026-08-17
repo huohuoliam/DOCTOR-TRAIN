@@ -790,9 +790,9 @@ export default function RespiratoryTraining({
 
   // ====== CHAT VIEW ======
   return (
-    <div className="h-[calc(100vh-7rem)] sm:h-[calc(100vh-8rem)] flex flex-col bg-[#F8FAFC] pt-14 sm:pt-16">
+    <div className="h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] flex flex-col bg-[#F8FAFC] relative">
       {/* Chat Header */}
-      <header className="bg-white border-b border-slate-200">
+      <header className="fixed top-14 sm:top-16 left-0 right-0 z-20 bg-white border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4">
           <div className="flex items-center justify-between h-14">
             <div className="flex items-center gap-3">
@@ -825,7 +825,7 @@ export default function RespiratoryTraining({
         </div>
       </header>
 
-      <div className="flex-1 flex overflow-hidden max-w-6xl mx-auto w-full px-4 py-4 gap-4">
+      <div className="flex-1 flex overflow-hidden max-w-6xl mx-auto w-full px-4 pt-14 pb-4 gap-4">
         {/* Left sidebar - Patient info */}
         <div className="hidden md:block w-64 shrink-0">
           <div className="bg-white rounded-xl border border-slate-200 p-4">

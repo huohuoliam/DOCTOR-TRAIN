@@ -136,12 +136,14 @@ export default function Home() {
     if (viewMode === "case" && sharedTrainingDepts.includes(currentDeptKey)) {
       const deptData = currentDeptKey === "gynecology2" ? gyn2Departments : undefined;
       return (
-        <RespiratoryTraining
-          onBack={handleBackToList}
-          initialDeptId={currentDeptKey}
-          singleMode
-          deptData={deptData}
-        />
+        <div className="pt-14 sm:pt-16">
+          <RespiratoryTraining
+            onBack={handleBackToList}
+            initialDeptId={currentDeptKey}
+            singleMode
+            deptData={deptData}
+          />
+        </div>
       );
     }
 

@@ -790,7 +790,7 @@ export default function RespiratoryTraining({
 
   // ====== CHAT VIEW ======
   return (
-    <div className="h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] flex flex-col bg-[#F8FAFC]">
       {/* Chat Header */}
       <header className="bg-white border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4">

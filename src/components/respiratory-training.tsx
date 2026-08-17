@@ -278,20 +278,20 @@ export default function RespiratoryTraining({
     const doctorMessage = messageText;
     setInputValue("");
 
-    // 先把医生消息追加到该病例的记录中
+    // 先把医生消息追加到该病例的记录中，并构造请求用的消息列表
+    const newDoctorMsg = { role: "doctor" as const, content: doctorMessage, timestamp: new Date() };
+    const currentMsgs = [...(messagesByCase[caseId] ?? []), newDoctorMsg].filter((m) => m.role !== "system");
+
     setMessagesByCase((prev) => {
       const arr = prev[caseId] ?? [];
       return {
         ...prev,
-        [caseId]: [...arr, { role: "doctor", content: doctorMessage, timestamp: new Date() }],
+        [caseId]: [...arr, newDoctorMsg],
       };
     });
     setLoadingByCase((prev) => ({ ...prev, [caseId]: true }));
 
     try {
-      // 获取发送时的最新消息列表（用于构造请求）
-      const currentMsgs = (messagesByCase[caseId] ?? []).filter((m) => m.role !== "system");
-
       // 直接发送给智能体，违规判断由智能体决定
       const res = await fetch("/api/respiratory/chat", {
         method: "POST",

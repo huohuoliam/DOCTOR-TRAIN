@@ -1146,7 +1146,7 @@ export default function RespiratoryTraining({
             // Chat messages
             <>
               <div className="flex-1 overflow-y-auto pr-2 space-y-4">
-                {currentCase && (currentCase as any).botId && messages.length === 0 ? (
+                {messages.length === 0 && !isEvaluating ? (
                   <div className="flex flex-col items-center justify-center h-full py-10 sm:py-16 text-center">
                     <div className="w-16 h-16 rounded-full bg-teal-50 flex items-center justify-center mb-4">
                       <MessageCircle className="w-8 h-8 text-teal-600" />

@@ -143,24 +143,6 @@ export default function RespiratoryTraining({
 
     setCurrentCase(caseItem);
 
-    // 如果该病例还没有消息记录，初始化首条消息（LLM 模式用主诉开头）
-    if (!messagesByCase[caseItem.id] || messagesByCase[caseItem.id].length === 0) {
-      const isBotMode = Boolean((caseItem as any).botId);
-      if (!isBotMode) {
-        // LLM 模式：用主诉作为患者首条消息
-        setMessagesByCase((prev) => ({
-          ...prev,
-          [caseItem.id]: [
-            {
-              role: "patient",
-              content: caseItem.patientProfile.complaint,
-              timestamp: new Date(),
-            },
-          ],
-        }));
-      }
-    }
-
     setViolation(null);
     setIsSuspended(false);
     setEvaluation(null);
@@ -200,6 +182,9 @@ export default function RespiratoryTraining({
     setLoadingByCase((prev) => ({ ...prev, [caseId]: true }));
 
     // 立即显示患者消息气泡（loading态），让用户知道开始了
+    const isBotMode = Boolean((currentCase as any)?.botId);
+    const startMessage = isBotMode ? "开始" : "你好，请说说你哪里不舒服？";
+
     setMessagesByCase((prev) => ({
       ...prev,
       [caseId]: [{ role: "patient", content: "", timestamp: new Date(), isStreaming: true }],
@@ -213,7 +198,7 @@ export default function RespiratoryTraining({
           caseId,
           action: "chat",
           messages: [
-            { role: "user", content: "开始" },
+            { role: "user", content: startMessage },
           ],
           doctorName: doctorName.trim(),
         }),

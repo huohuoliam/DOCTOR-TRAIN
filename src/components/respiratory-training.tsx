@@ -505,8 +505,10 @@ export default function RespiratoryTraining({
       const parsedItems: EvaluationItem[] = [];
       let totalScore = 0;
 
-      // 尝试提取总分
-      const scoreMatch = fullReport.match(/综合得分[：:]\s*(\d+)/);
+      // 尝试提取总分（支持多种表述：综合得分/最终得分/总得分/得分，支持冒号/等号/空格分隔）
+      const scoreMatch = fullReport.match(/(?:综合得分|最终得分|总得分|得分)[：:=\s]*(\d+)\s*分?/)
+        || fullReport.match(/基础分\s*100\s*分[^\n]*?(?:最终得分|得分)[：:=\s]*(\d+)/)
+        || fullReport.match(/(\d+)\s*分?\s*[\/／]\s*100/);
       if (scoreMatch) {
         totalScore = parseInt(scoreMatch[1], 10);
         finalScore = totalScore;

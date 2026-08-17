@@ -85,7 +85,7 @@ const DEPTS: DeptCard[] = [
     color: "#FFF7E6",
     desc: "儿科常见疾病\n小儿问诊模拟",
     type: "external",
-    url: "https://tfhcfc6wkk.coze.site",
+    url: "/pediatrics/",
   },
   {
     name: "心血管内科",
@@ -120,7 +120,12 @@ type TrainingPageProps = {
 export function TrainingPage({ onDeptSelect }: TrainingPageProps) {
   const handleCardClick = (dept: DeptCard) => {
     if (dept.type === "external" && dept.url) {
-      window.open(dept.url, "_blank");
+      if (dept.url.startsWith("/")) {
+        // 站内链接：当前页跳转
+        window.location.assign(dept.url);
+      } else {
+        window.open(dept.url, "_blank");
+      }
     } else if (dept.type === "internal") {
       onDeptSelect(dept.name, dept.key);
     }

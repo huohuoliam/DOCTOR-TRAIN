@@ -32,7 +32,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { departments, type PatientCase } from "@/lib/respiratory-cases";
-import { saveTrainingRecord } from "./admin-panel";
+import { saveTrainingRecord, type TrainingRecord } from "./admin-panel";
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Wind,
@@ -388,6 +388,33 @@ export default function RespiratoryTraining({
 
         if (isSevere) {
           setIsSuspended(true);
+          // 严重违规中止时自动保存记录
+          const allFinalMessages = [...currentMsgs, { role: "assistant", content: fullContent }];
+          const chatMessages = allFinalMessages
+            .filter((m) => m.role === "user" || m.role === "assistant")
+            .map((m) => ({
+              role: (m.role === "user" ? "doctor" : "patient") as "doctor" | "patient",
+              content: m.content,
+              time: new Date().toLocaleString("zh-CN"),
+            }));
+          const patientProfile = (currentCase as any).patientProfile;
+          const patientInfo = patientProfile
+            ? `${patientProfile.age}岁${patientProfile.gender}性，${patientProfile.complaint}`
+            : currentCase?.title || "";
+          saveTrainingRecord({
+            doctorName: doctorName || "未命名医生",
+            doctorId: doctorId || "unknown",
+            department: currentDept?.name || "未知科室",
+            caseName: currentCase?.title || "未知病例",
+            score: 0,
+            level: "严重违规中止",
+            totalMessages: chatMessages.length,
+            duration: Math.floor((Date.now() - startTime) / 1000),
+            violations: violationCount + 1,
+            evaluationSummary: fullContent,
+            messages: chatMessages,
+            patientInfo,
+          });
         }
       }
     } catch (error) {

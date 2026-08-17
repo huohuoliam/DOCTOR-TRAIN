@@ -645,7 +645,7 @@ export default function RespiratoryTraining({
           </div>
         </header>
 
-        <div className="pt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-6">
           {!nameSubmitted ? (
             <div className="flex flex-col items-center justify-center py-20">
               <div className="w-16 h-16 rounded-2xl bg-teal-50 flex items-center justify-center mb-6">

@@ -85,7 +85,7 @@ const DEPTS: DeptCard[] = [
     color: "#FFF7E6",
     desc: "儿科常见疾病\n小儿问诊模拟",
     type: "external",
-    url: "/pediatrics/index.html",
+    url: "/pediatrics",
   },
   {
     name: "心血管内科",

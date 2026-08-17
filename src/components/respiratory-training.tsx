@@ -607,7 +607,7 @@ export default function RespiratoryTraining({
   // ====== HOME VIEW ======
   if (view === "home") {
     return (
-      <div className="min-h-screen bg-[#F8FAFC]">
+      <div className="min-h-screen bg-[#F8FAFC] pt-14 sm:pt-16">
         {/* Header */}
         <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

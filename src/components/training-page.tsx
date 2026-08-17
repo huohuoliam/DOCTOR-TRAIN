@@ -31,11 +31,11 @@ const DEPTS: DeptCard[] = [
     type: "internal",
   },
   {
-    name: "妇科2",
+    name: "妇科",
     key: "gynecology2",
     icon: "🌸",
     color: "#FCE4EC",
-    desc: "妇科问诊强化训练\n升级版交互界面",
+    desc: "妇科常见疾病问诊训练",
     type: "internal",
   },
   {

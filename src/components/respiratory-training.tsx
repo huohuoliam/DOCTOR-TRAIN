@@ -128,7 +128,7 @@ export default function RespiratoryTraining({
 
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+    messagesEndRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
   }, [messages, evalItemsLoaded]);
 
   const handleCaseClick = (caseItem: PatientCase) => {

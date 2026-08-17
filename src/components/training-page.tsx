@@ -73,10 +73,10 @@ const DEPTS: DeptCard[] = [
   {
     name: "男科",
     key: "andrology",
-    icon: "💊",
+    icon: "🩺",
     color: "#F0F5FF",
-    desc: "男科常见疾病\n模拟训练",
-    type: "todo",
+    desc: "男科常见疾病\n问诊模拟训练",
+    type: "internal",
   },
   {
     name: "儿科",

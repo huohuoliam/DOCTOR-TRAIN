@@ -128,7 +128,7 @@ export default function RespiratoryTraining({
 
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
   }, [messages, evalItemsLoaded]);
 
   const handleCaseClick = (caseItem: PatientCase) => {
@@ -932,7 +932,7 @@ export default function RespiratoryTraining({
         <div className="flex-1 flex flex-col min-w-0">
           {evaluation ? (
             // Evaluation Report
-            <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+            <div className="flex-1 overflow-y-auto pr-2 py-3 space-y-4">
               <div className="bg-white rounded-xl border border-slate-200 p-6">
                 <h2 className="text-xl font-semibold text-slate-800 mb-1">训练评估报告</h2>
                 <p className="text-sm text-slate-500">
@@ -1130,7 +1130,7 @@ export default function RespiratoryTraining({
           ) : (
             // Chat messages
             <>
-              <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+              <div className="flex-1 overflow-y-auto pr-2 py-3 space-y-4">
                 {messages.length === 0 && !isEvaluating ? (
                   <div className="flex flex-col items-center justify-center h-full py-10 sm:py-16 text-center">
                     <div className="w-16 h-16 rounded-full bg-teal-50 flex items-center justify-center mb-4">

@@ -15,8 +15,12 @@ export function FloatingChatbot() {
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [position, setPosition] = useState({ x: 0, y: 0 }); // 0 = 默认位置
+  const [isDragging, setIsDragging] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const dragStart = useRef({ x: 0, y: 0, origX: 0, origY: 0 });
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -27,6 +31,86 @@ export function FloatingChatbot() {
       scrollToBottom();
     }
   }, [messages, loading, open, scrollToBottom]);
+
+  // 拖拽逻辑
+  const handleMouseDown = (e: React.MouseEvent) => {
+    // 只在主按钮上拖拽，不拦截点击
+    const btn = buttonRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    dragStart.current = {
+      x: e.clientX,
+      y: e.clientY,
+      origX: position.x || rect.right - rect.width / 2,
+      origY: position.y || rect.bottom - rect.height / 2,
+    };
+    setIsDragging(true);
+  };
+
+  useEffect(() => {
+    if (!isDragging) return;
+    const handleMouseMove = (e: MouseEvent) => {
+      const dx = e.clientX - dragStart.current.x;
+      const dy = e.clientY - dragStart.current.y;
+      // 移动超过 5px 才算拖拽
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+        setPosition({
+          x: dragStart.current.origX + dx,
+          y: dragStart.current.origY + dy,
+        });
+      }
+    };
+    const handleMouseUp = () => setIsDragging(false);
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [isDragging]);
+
+  // 计算按钮样式
+  const getButtonStyle = (): React.CSSProperties => {
+    if (position.x === 0 && position.y === 0) {
+      return { right: "24px", bottom: "24px" };
+    }
+    // 限制在视口内
+    const btnW = 160;
+    const btnH = 56;
+    const x = Math.max(btnW / 2, Math.min(window.innerWidth - btnW / 2, position.x));
+    const y = Math.max(btnH / 2, Math.min(window.innerHeight - btnH / 2, position.y));
+    return {
+      left: `${x}px`,
+      top: `${y}px`,
+      right: "auto",
+      bottom: "auto",
+      transform: "translate(-50%, -50%)",
+    };
+  };
+
+  const getPanelStyle = (): React.CSSProperties => {
+    if (position.x === 0 && position.y === 0) {
+      return { right: "24px", bottom: "96px" };
+    }
+    const btnW = 160;
+    const btnH = 56;
+    const panelW = 384; // w-96
+    const panelH = 500;
+    const x = Math.max(btnW / 2, Math.min(window.innerWidth - btnW / 2, position.x));
+    const y = Math.max(btnH / 2, Math.min(window.innerHeight - btnH / 2, position.y));
+    // 面板在按钮上方
+    let panelX = x - panelW / 2 + btnW / 2;
+    let panelY = y - panelH - 16;
+    // 限制在视口内
+    panelX = Math.max(16, Math.min(window.innerWidth - panelW - 16, panelX));
+    panelY = Math.max(16, panelY);
+    return {
+      left: `${panelX}px`,
+      top: `${panelY}px`,
+      right: "auto",
+      bottom: "auto",
+    };
+  };
 
   const handleSend = useCallback(() => {
     const text = input.trim();
@@ -72,8 +156,11 @@ export function FloatingChatbot() {
     <>
       {/* 悬浮入口按钮 */}
       <button
+        ref={buttonRef}
         onClick={handleToggle}
-        className="fixed right-6 bottom-6 z-50 flex items-center gap-3 rounded-full bg-white pl-2 pr-5 py-2 shadow-[0_4px_20px_rgba(55,176,146,0.25)] transition-all duration-200 hover:shadow-[0_6px_28px_rgba(55,176,146,0.35)] hover:-translate-y-0.5 active:translate-y-0"
+        onMouseDown={handleMouseDown}
+        style={getButtonStyle()}
+        className={`fixed z-50 flex items-center gap-3 rounded-full bg-white pl-2 pr-5 py-2 shadow-[0_4px_20px_rgba(55,176,146,0.25)] transition-all duration-200 hover:shadow-[0_6px_28px_rgba(55,176,146,0.35)] hover:-translate-y-0.5 active:translate-y-0 ${isDragging ? "cursor-grabbing select-none" : "cursor-grab"}`}
         aria-label="智能问答"
       >
         {/* 机器人头像 */}
@@ -104,12 +191,16 @@ export function FloatingChatbot() {
 
       {/* 聊天面板 */}
       <div
-        className={`fixed right-6 bottom-24 z-50 flex w-96 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl transition-all duration-300 ${
+        className={`fixed z-50 flex w-96 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl transition-all duration-300 ${
           open
             ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none translate-y-4 opacity-0"
         }`}
-        style={{ height: "560px" }}
+        style={{
+          height: "560px",
+          right: position.x + 60 + "px",
+          bottom: `calc(100vh - ${position.y}px + 60px)`,
+        }}
       >
         {/* 头部 */}
         <div className="flex items-center justify-between bg-gradient-to-r from-[#37B092] to-[#2D9A7E] px-5 py-4">

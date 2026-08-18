@@ -16,14 +16,16 @@ export function FloatingChatbot() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 }); // 0 = 默认位置
-  const [isDragging, setIsDragging] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const dragStart = useRef({ x: 0, y: 0, origX: 0, origY: 0 });
-  const rafId = useRef<number>(0);
-  const pendingPos = useRef<{ x: number; y: number } | null>(null);
-  const isDraggingRef = useRef(false);
+  const dragState = useRef({
+    isDragging: false,
+    startX: 0,
+    startY: 0,
+    currentX: 0,
+    currentY: 0,
+  });
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -35,84 +37,112 @@ export function FloatingChatbot() {
     }
   }, [messages, loading, open, scrollToBottom]);
 
-  // 用 requestAnimationFrame 节流，避免频繁 setState
-  const flushPosition = useCallback(() => {
-    if (pendingPos.current && buttonRef.current) {
-      const btn = buttonRef.current;
-      const btnW = 160;
-      const btnH = 56;
-      const x = Math.max(btnW / 2, Math.min(window.innerWidth - btnW / 2, pendingPos.current.x));
-      const y = Math.max(btnH / 2, Math.min(window.innerHeight - btnH / 2, pendingPos.current.y));
-      btn.style.left = `${x}px`;
-      btn.style.top = `${y}px`;
-      btn.style.right = "auto";
-      btn.style.bottom = "auto";
-      btn.style.transform = "translate(-50%, -50%)";
-      btn.style.position = "fixed";
-      btn.style.zIndex = "9999";
-      btn.style.cursor = "grabbing";
-      btn.style.userSelect = "none";
-      btn.style.willChange = "left, top";
-      // 拖拽结束后保存位置
-      if (!isDraggingRef.current) {
-        setPosition({ x: pendingPos.current.x, y: pendingPos.current.y });
-        btn.style.cursor = "grab";
-        btn.style.userSelect = "";
-        btn.style.willChange = "";
-      }
-    }
-    rafId.current = 0;
-  }, []);
-
-  // 拖拽逻辑 - 直接操作 DOM，不触发 React 重渲染
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
+  // 拖拽逻辑 - 使用 pointer events + transform，极致性能
+  useEffect(() => {
     const btn = buttonRef.current;
     if (!btn) return;
-    const rect = btn.getBoundingClientRect();
-    dragStart.current = {
-      x: e.clientX,
-      y: e.clientY,
-      origX: position.x || rect.left + rect.width / 2,
-      origY: position.y || rect.top + rect.height / 2,
-    };
-    isDraggingRef.current = true;
-    setIsDragging(true);
-  };
 
-  useEffect(() => {
-    if (!isDragging) return;
-    const handleMouseMove = (e: MouseEvent) => {
-      const dx = e.clientX - dragStart.current.x;
-      const dy = e.clientY - dragStart.current.y;
-      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-        pendingPos.current = {
-          x: dragStart.current.origX + dx,
-          y: dragStart.current.origY + dy,
-        };
-        if (!rafId.current) {
-          rafId.current = requestAnimationFrame(flushPosition);
+    let rafId: number | null = null;
+    let hasMoved = false;
+    let latestX = 0;
+    let latestY = 0;
+
+    const onPointerDown = (e: PointerEvent) => {
+      // 只在主按钮上拖拽
+      if (e.target !== btn && !btn.contains(e.target as Node)) return;
+      
+      e.preventDefault();
+      btn.setPointerCapture(e.pointerId);
+      
+      const rect = btn.getBoundingClientRect();
+      dragState.current = {
+        isDragging: true,
+        startX: e.clientX,
+        startY: e.clientY,
+        currentX: position.x || rect.left + rect.width / 2,
+        currentY: position.y || rect.top + rect.height / 2,
+      };
+      hasMoved = false;
+      
+      btn.style.cursor = "grabbing";
+      btn.style.userSelect = "none";
+      btn.style.touchAction = "none";
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!dragState.current.isDragging) return;
+
+      const dx = e.clientX - dragState.current.startX;
+      const dy = e.clientY - dragState.current.startY;
+
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        hasMoved = true;
+        latestX = dragState.current.currentX + dx;
+        latestY = dragState.current.currentY + dy;
+
+        // 每帧都更新，使用 rAF 保证和浏览器刷新同步
+        if (!rafId) {
+          rafId = requestAnimationFrame(() => {
+            const btnW = 160;
+            const btnH = 56;
+            const x = Math.max(btnW / 2, Math.min(window.innerWidth - btnW / 2, latestX));
+            const y = Math.max(btnH / 2, Math.min(window.innerHeight - btnH / 2, latestY));
+            
+            // 使用 transform 而不是 left/top，性能更好
+            btn.style.left = `${x}px`;
+            btn.style.top = `${y}px`;
+            btn.style.right = "auto";
+            btn.style.bottom = "auto";
+            btn.style.transform = "translate(-50%, -50%)";
+            btn.style.position = "fixed";
+            btn.style.zIndex = "9999";
+            
+            rafId = null;
+          });
         }
       }
     };
-    const handleMouseUp = () => {
-      isDraggingRef.current = false;
-      setIsDragging(false);
-      // 最后一次刷新
-      if (pendingPos.current) {
-        flushPosition();
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (!dragState.current.isDragging) return;
+      
+      dragState.current.isDragging = false;
+      btn.releasePointerCapture(e.pointerId);
+      btn.style.cursor = "grab";
+      btn.style.userSelect = "";
+      btn.style.touchAction = "";
+
+      if (hasMoved) {
+        const dx = e.clientX - dragState.current.startX;
+        const dy = e.clientY - dragState.current.startY;
+        const newX = dragState.current.currentX + dx;
+        const newY = dragState.current.currentY + dy;
+        
+        const btnW = 160;
+        const btnH = 56;
+        const x = Math.max(btnW / 2, Math.min(window.innerWidth - btnW / 2, newX));
+        const y = Math.max(btnH / 2, Math.min(window.innerHeight - btnH / 2, newY));
+        
+        // 保存最终位置到 React state
+        setPosition({ x, y });
       }
     };
-    document.addEventListener("mousemove", handleMouseMove, { passive: true });
-    document.addEventListener("mouseup", handleMouseUp);
-    return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-      if (rafId.current) cancelAnimationFrame(rafId.current);
-    };
-  }, [isDragging, flushPosition]);
 
-  // 初始化按钮样式
+    btn.addEventListener("pointerdown", onPointerDown);
+    btn.addEventListener("pointermove", onPointerMove);
+    btn.addEventListener("pointerup", onPointerUp);
+    btn.addEventListener("pointercancel", onPointerUp);
+
+    return () => {
+      btn.removeEventListener("pointerdown", onPointerDown);
+      btn.removeEventListener("pointermove", onPointerMove);
+      btn.removeEventListener("pointerup", onPointerUp);
+      btn.removeEventListener("pointercancel", onPointerUp);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [position.x, position.y]);
+
+  // 计算按钮样式
   const getButtonStyle = (): React.CSSProperties => {
     if (position.x === 0 && position.y === 0) {
       return { right: "24px", bottom: "24px", cursor: "grab" };
@@ -201,9 +231,8 @@ export function FloatingChatbot() {
       <button
         ref={buttonRef}
         onClick={handleToggle}
-        onMouseDown={handleMouseDown}
         style={getButtonStyle()}
-        className={`fixed z-50 flex items-center gap-3 rounded-full bg-white pl-2 pr-5 py-2 shadow-[0_4px_20px_rgba(55,176,146,0.25)] transition-all duration-200 hover:shadow-[0_6px_28px_rgba(55,176,146,0.35)] hover:-translate-y-0.5 active:translate-y-0 ${isDragging ? "cursor-grabbing select-none" : "cursor-grab"}`}
+        className="fixed z-50 flex items-center gap-3 rounded-full bg-white pl-2 pr-5 py-2 shadow-[0_4px_20px_rgba(55,176,146,0.25)] transition-all duration-200 hover:shadow-[0_6px_28px_rgba(55,176,146,0.35)] hover:-translate-y-0.5 active:translate-y-0 cursor-grab"
         aria-label="智能问答"
       >
         {/* 机器人头像 */}

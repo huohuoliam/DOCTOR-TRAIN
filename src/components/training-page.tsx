@@ -14,7 +14,7 @@ type DeptCard = {
 
 const DEPTS: DeptCard[] = [
   {
-    name: "皮肤科2",
+    name: "皮肤科",
     key: "dermatology2",
     icon: "🧪",
     color: "#E0F2F1",

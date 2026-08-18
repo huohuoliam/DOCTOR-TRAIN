@@ -28,7 +28,8 @@ const DEPTS: DeptCard[] = [
     icon: "🧪",
     color: "#E0F2F1",
     desc: "湿疹/痤疮/荨麻疹\n角色扮演训练",
-    type: "internal",
+    type: "external",
+    url: "/dermatology2",
   },
   {
     name: "妇科",

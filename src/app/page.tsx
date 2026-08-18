@@ -8,17 +8,9 @@ import { GrowthPathPage } from "@/components/growth-path-page";
 import { ContactPage } from "@/components/contact-page";
 import { CaseSelectPanel } from "@/components/case-select-panel";
 import { TrainingChatPanel } from "@/components/training-chat-panel";
-import DermatologyTraining from "@/components/dermatology-training";
 import RespiratoryTraining from "@/components/respiratory-training";
 import { gyn2Departments } from "@/lib/gynecology2-cases";
 import { AdminPanel, saveTrainingRecord } from "@/components/admin-panel";
-
-// 皮肤科2训练病例配置（角色扮演模式）
-const DERMATOLOGY2_CASES = [
-  { key: "derm-1", name: "湿疹 — 张女士", desc: "35岁女性，双踝湿疹伴渗出，过敏性鼻炎史，保洁职业", botId: "derm-eczema" },
-  { key: "derm-2", name: "痤疮 — 小李", desc: "18岁男性高中生，面部痤疮伴炎性丘疹，熬夜高糖饮食", botId: "derm-acne" },
-  { key: "derm-3", name: "荨麻疹 — 王先生", desc: "28岁男性IT从业者，全身反复风团，伴口唇肿胀，慢性胃炎史", botId: "derm-urticaria" },
-];
 
 export type MessageType = {
   id: string;
@@ -115,22 +107,11 @@ export default function Home() {
   };
 
   const getCasesForDept = (deptKey: string) => {
-    if (deptKey === "dermatology2") return DERMATOLOGY2_CASES;
     return [];
   };
 
   // 训练仓子页面（病例选择 / 聊天）
   const renderSubPage = () => {
-    // 皮肤科2：走独立的完整训练组件（自包含病例选择+聊天+评估）
-    if (viewMode === "case" && currentDeptKey === "dermatology2") {
-      return (
-        <DermatologyTraining
-          deptName={currentDept}
-          onBack={handleBackToList}
-        />
-      );
-    }
-
     // 呼吸内科/耳鼻咽喉科/眼科/感染内科/妇科2：复用同一套训练组件，通过科室ID和数据源区分
     const sharedTrainingDepts = ["respiratory", "ent", "ophthalmology", "infectious", "gynecology2", "andrology"];
     if (viewMode === "case" && sharedTrainingDepts.includes(currentDeptKey)) {
@@ -174,7 +155,7 @@ export default function Home() {
           cases={deptCases}
           historyMap={historyMap}
           onBack={handleBackToList}
-          onCaseSelect={(c) => handleCaseSelect(c, deptCases.indexOf(c))}
+          onCaseSelect={(c: { key: string; name: string; desc: string; botId: string }) => handleCaseSelect(c, (deptCases as Array<{ key: string; name: string; desc: string; botId: string }>).indexOf(c))}
         />
       );
     }

@@ -47,6 +47,9 @@ const eslintConfig = defineConfig([
     'dist/**',
     // Script files (CommonJS):
     'scripts/**/*.js',
+    // 嵌入式静态站点构建产物
+    'public/pediatrics-static/**',
+    'public/dermatology2-static/**',
   ]),
 ]);
 

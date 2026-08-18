@@ -14,15 +14,6 @@ type DeptCard = {
 
 const DEPTS: DeptCard[] = [
   {
-    name: "皮肤科",
-    key: "dermatology",
-    icon: "🧴",
-    color: "#FFE4E1",
-    desc: "皮肤常见疾病\n模拟问诊训练",
-    type: "external",
-    url: "https://4b2zfrjw5t.coze.site/",
-  },
-  {
     name: "皮肤科2",
     key: "dermatology2",
     icon: "🧪",

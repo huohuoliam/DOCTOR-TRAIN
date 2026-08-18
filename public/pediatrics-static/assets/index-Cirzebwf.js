@@ -100,7 +100,7 @@
             <div class="text-xs" style="color:#64748b;">请选择一个病例开始问诊 · 主考核 ${t.length} 例 · 扩展 ${s.length} 例</div>
           </div>
         </div>
-        <button type="button" onclick="window.location.href='admin.html'" class="text-sm px-3 py-1.5 rounded-md border" style="color:#0d9488;border-color:#99f6e4;background:#f0fdfa;cursor:pointer;">管理后台</button>
+        <button type="button" onclick="window.location.href='admin.html?login=1'" class="text-sm px-3 py-1.5 rounded-md border" style="color:#0d9488;border-color:#99f6e4;background:#f0fdfa;cursor:pointer;">管理后台</button>
       </header>
       <main class="flex-1 px-4 lg:px-6 py-8">
         <div class="max-w-5xl mx-auto">
@@ -698,4 +698,4 @@
       <button data-act="prev" ${t<=1?"disabled":""}>上一页</button>
       <button data-act="next" ${t>=n?"disabled":""}>下一页</button>
     </div>
-  `,i.querySelectorAll("button[data-act]").forEach(o=>{o.addEventListener("click",()=>{if(o.dataset.act==="prev"&&t>1)B=t-1;else if(o.dataset.act==="next"&&t<n)B=t+1;else return;F(a)})})}function Vt(e){const t=new Date(e);if(Number.isNaN(t.getTime()))return e;const s=i=>String(i).padStart(2,"0");return`${t.getFullYear()}-${s(t.getMonth()+1)}-${s(t.getDate())} ${s(t.getHours())}:${s(t.getMinutes())}`}function Wt(e){if(!e||e<=0)return"—";const t=Math.floor(e/60),s=e%60;return t>0?`${t}分${s}秒`:`${s}秒`}function h(e){return String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function k(e){return h(e)}const z=window.location.pathname;z.includes("/admin")||z.includes("admin.html")||z.endsWith("/admin/")?Rt():Je();
+  `,i.querySelectorAll("button[data-act]").forEach(o=>{o.addEventListener("click",()=>{if(o.dataset.act==="prev"&&t>1)B=t-1;else if(o.dataset.act==="next"&&t<n)B=t+1;else return;F(a)})})}function Vt(e){const t=new Date(e);if(Number.isNaN(t.getTime()))return e;const s=i=>String(i).padStart(2,"0");return`${t.getFullYear()}-${s(t.getMonth()+1)}-${s(t.getDate())} ${s(t.getHours())}:${s(t.getMinutes())}`}function Wt(e){if(!e||e<=0)return"—";const t=Math.floor(e/60),s=e%60;return t>0?`${t}分${s}秒`:`${s}秒`}function h(e){return String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function k(e){return h(e)}const z=window.location.pathname,Jt=window.location.search.includes("login=1");z.includes("/admin")||z.includes("admin.html")||z.endsWith("/admin/")?(Jt&&(sessionStorage.removeItem("pediatric-admin-token"),window.history.replaceState({},"",window.location.pathname)),Rt()):Je();

@@ -21,6 +21,9 @@ export function FloatingChatbot() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dragStart = useRef({ x: 0, y: 0, origX: 0, origY: 0 });
+  const rafId = useRef<number>(0);
+  const pendingPos = useRef<{ x: number; y: number } | null>(null);
+  const isDraggingRef = useRef(false);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -32,18 +35,48 @@ export function FloatingChatbot() {
     }
   }, [messages, loading, open, scrollToBottom]);
 
-  // 拖拽逻辑
+  // 用 requestAnimationFrame 节流，避免频繁 setState
+  const flushPosition = useCallback(() => {
+    if (pendingPos.current && buttonRef.current) {
+      const btn = buttonRef.current;
+      const btnW = 160;
+      const btnH = 56;
+      const x = Math.max(btnW / 2, Math.min(window.innerWidth - btnW / 2, pendingPos.current.x));
+      const y = Math.max(btnH / 2, Math.min(window.innerHeight - btnH / 2, pendingPos.current.y));
+      btn.style.left = `${x}px`;
+      btn.style.top = `${y}px`;
+      btn.style.right = "auto";
+      btn.style.bottom = "auto";
+      btn.style.transform = "translate(-50%, -50%)";
+      btn.style.position = "fixed";
+      btn.style.zIndex = "9999";
+      btn.style.cursor = "grabbing";
+      btn.style.userSelect = "none";
+      btn.style.willChange = "left, top";
+      // 拖拽结束后保存位置
+      if (!isDraggingRef.current) {
+        setPosition({ x: pendingPos.current.x, y: pendingPos.current.y });
+        btn.style.cursor = "grab";
+        btn.style.userSelect = "";
+        btn.style.willChange = "";
+      }
+    }
+    rafId.current = 0;
+  }, []);
+
+  // 拖拽逻辑 - 直接操作 DOM，不触发 React 重渲染
   const handleMouseDown = (e: React.MouseEvent) => {
-    // 只在主按钮上拖拽，不拦截点击
+    e.preventDefault();
     const btn = buttonRef.current;
     if (!btn) return;
     const rect = btn.getBoundingClientRect();
     dragStart.current = {
       x: e.clientX,
       y: e.clientY,
-      origX: position.x || rect.right - rect.width / 2,
-      origY: position.y || rect.bottom - rect.height / 2,
+      origX: position.x || rect.left + rect.width / 2,
+      origY: position.y || rect.top + rect.height / 2,
     };
+    isDraggingRef.current = true;
     setIsDragging(true);
   };
 
@@ -52,29 +85,38 @@ export function FloatingChatbot() {
     const handleMouseMove = (e: MouseEvent) => {
       const dx = e.clientX - dragStart.current.x;
       const dy = e.clientY - dragStart.current.y;
-      // 移动超过 5px 才算拖拽
       if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-        setPosition({
+        pendingPos.current = {
           x: dragStart.current.origX + dx,
           y: dragStart.current.origY + dy,
-        });
+        };
+        if (!rafId.current) {
+          rafId.current = requestAnimationFrame(flushPosition);
+        }
       }
     };
-    const handleMouseUp = () => setIsDragging(false);
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
+    const handleMouseUp = () => {
+      isDraggingRef.current = false;
+      setIsDragging(false);
+      // 最后一次刷新
+      if (pendingPos.current) {
+        flushPosition();
+      }
     };
-  }, [isDragging]);
+    document.addEventListener("mousemove", handleMouseMove, { passive: true });
+    document.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+      if (rafId.current) cancelAnimationFrame(rafId.current);
+    };
+  }, [isDragging, flushPosition]);
 
-  // 计算按钮样式
+  // 初始化按钮样式
   const getButtonStyle = (): React.CSSProperties => {
     if (position.x === 0 && position.y === 0) {
-      return { right: "24px", bottom: "24px" };
+      return { right: "24px", bottom: "24px", cursor: "grab" };
     }
-    // 限制在视口内
     const btnW = 160;
     const btnH = 56;
     const x = Math.max(btnW / 2, Math.min(window.innerWidth - btnW / 2, position.x));
@@ -85,6 +127,7 @@ export function FloatingChatbot() {
       right: "auto",
       bottom: "auto",
       transform: "translate(-50%, -50%)",
+      cursor: "grab",
     };
   };
 

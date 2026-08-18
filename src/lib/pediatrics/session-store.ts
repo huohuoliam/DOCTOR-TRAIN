@@ -56,7 +56,7 @@ export function getSessionById(id: string) {
 export function getStats() {
   const total = sessions.length;
   if (total === 0) {
-    return { total, avgScore: 0, avgInquiry: 0, avgExam: 0, avgDiagnosis: 0 };
+    return { total, avgScore: 0, avgInquiry: 0, avgExam: 0, avgDiagnosis: 0, avgDurationMin: 0, fullFlowRate: 0 };
   }
   const avgScore = Math.round(
     sessions.reduce((sum, s) => sum + (s.finalScore || 0), 0) / total
@@ -70,5 +70,15 @@ export function getStats() {
   const avgDiagnosis = Math.round(
     sessions.reduce((sum, s) => sum + (s.diagnosisScore || 0), 0) / total
   );
-  return { total, avgScore, avgInquiry, avgExam, avgDiagnosis };
+  // 平均时长（分钟）
+  const avgDurationMin = Math.round(
+    sessions.reduce((sum, s) => sum + (s.totalTime || 0), 0) / total / 60
+  );
+  // 全流程走完比例（5 个阶段全部完成）
+  const fullFlowCount = sessions.filter((s) => {
+    const st = s.stagesCompleted;
+    return st && st.inquiry && st.diagnosis && st.medication && st.lifestyle && st.closing;
+  }).length;
+  const fullFlowRate = Math.round((fullFlowCount / total) * 100);
+  return { total, avgScore, avgInquiry, avgExam, avgDiagnosis, avgDurationMin, fullFlowRate };
 }

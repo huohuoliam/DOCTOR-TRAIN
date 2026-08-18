@@ -27,6 +27,8 @@ export async function GET(req: NextRequest) {
       avgInquiry: stats.avgInquiry,
       avgExam: stats.avgExam,
       avgDiagnosis: stats.avgDiagnosis,
+      avgDurationMin: stats.avgDurationMin,
+      fullFlowRate: stats.fullFlowRate,
     },
     caseDistribution,
   });

@@ -1,6 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { LLMClient, Config, HeaderUtils } from "coze-coding-dev-sdk";
 import { CASES, type CaseId } from "@/lib/dermatology2/cases";
+
+export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,7 +21,10 @@ export async function POST(request: NextRequest) {
 
     const caseInfo = CASES[caseId];
     if (!caseInfo) {
-      return NextResponse.json({ error: "无效的病例ID" }, { status: 400 });
+      return new Response(`data: ${JSON.stringify({ error: "无效的病例ID" })}\n\n`, {
+        status: 400,
+        headers: { "Content-Type": "text/event-stream" },
+      });
     }
 
     let systemPrompt = caseInfo.systemPrompt;
@@ -63,19 +68,55 @@ export async function POST(request: NextRequest) {
     const config = new Config();
     const client = new LLMClient(config, customHeaders);
 
-    const response = await client.invoke(llmMessages, {
-      model: "doubao-seed-2-0-lite-260215",
-      temperature: 0.8,
+    const encoder = new TextEncoder();
+    let fullReply = "";
+
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          const response = await client.invoke(llmMessages, {
+            model: "doubao-seed-2-0-lite-260215",
+            temperature: 0.8,
+          });
+
+          const reply = (response.content ?? "").trim();
+          if (!reply) {
+            controller.enqueue(
+              encoder.encode(`data: ${JSON.stringify({ error: "LLM 返回为空" })}\n\n`)
+            );
+            controller.close();
+            return;
+          }
+
+          fullReply = reply;
+          // 一次性返回完整回复（非流式也按 data 格式发送，保证前端解析一致）
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: reply })}\n\n`));
+          controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+          controller.close();
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          console.error("[derm2/chat] LLM 调用失败：", message);
+          controller.enqueue(
+            encoder.encode(`data: ${JSON.stringify({ error: message })}\n\n`)
+          );
+          controller.close();
+        }
+      },
     });
 
-    const reply = (response.content ?? "").trim();
-    if (!reply) {
-      return NextResponse.json({ error: "LLM 返回为空" }, { status: 502 });
-    }
-    return NextResponse.json({ reply });
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+      },
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error("[derm2/chat] LLM 调用失败：", message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[derm2/chat] 异常：", message);
+    return new Response(`data: ${JSON.stringify({ error: message })}\n\n`, {
+      status: 500,
+      headers: { "Content-Type": "text/event-stream" },
+    });
   }
 }

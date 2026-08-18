@@ -1,6 +1,6 @@
 1:"$Sreact.fragment"
-2:I[32511,["/gastroenterology-static/_next/static/chunks/3041190001de87cd.js","/gastroenterology-static/_next/static/chunks/f36a573facddd25a.js"],"AppShell"]
-3:I[65007,["/gastroenterology-static/_next/static/chunks/252a059524dca5f4.js"],"OutletBoundary"]
+2:I[17450,["/gastroenterology-static/_next/static/chunks/bb82f11a849126de.js","/gastroenterology-static/_next/static/chunks/b5705c4dc632aa6a.js"],"AppShell"]
+3:I[61114,["/gastroenterology-static/_next/static/chunks/f864d2d1598ab024.js"],"OutletBoundary"]
 4:"$Sreact.suspense"
-0:{"buildId":"fjWL30OPK4Z5P3GbQGpCz","rsc":["$","$1","c",{"children":[["$","$L2",null,{"data-inspector-line":"10","data-inspector-column":"9","data-inspector-relative-path":"src/app/page.tsx"}],[["$","script","script-0",{"src":"/gastroenterology-static/_next/static/chunks/f36a573facddd25a.js","async":true}]],["$","$L3",null,{"children":["$","$4",null,{"name":"Next.MetadataOutlet","children":"$@5"}]}]]}],"loading":null,"isPartial":false}
+0:{"buildId":"CyJIjb6AfeDg8WHgo8-Lm","rsc":["$","$1","c",{"children":[["$","$L2",null,{"data-inspector-line":"10","data-inspector-column":"9","data-inspector-relative-path":"src/app/page.tsx"}],[["$","script","script-0",{"src":"/gastroenterology-static/_next/static/chunks/b5705c4dc632aa6a.js","async":true}]],["$","$L3",null,{"children":["$","$4",null,{"name":"Next.MetadataOutlet","children":"$@5"}]}]]}],"loading":null,"isPartial":false}
 5:null

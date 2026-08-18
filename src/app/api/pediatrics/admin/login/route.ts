@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ADMIN_TOKEN, ADMIN_PASSWORD } from "@/lib/pediatrics/admin-auth";
 
-const ADMIN_PASSWORD = "admin123";
-const ADMIN_TOKEN = "pedia_admin_2024";
 
 export async function POST(req: NextRequest) {
   try {

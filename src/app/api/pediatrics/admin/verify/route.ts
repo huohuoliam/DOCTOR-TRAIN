@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { ADMIN_TOKEN } from "@/lib/pediatrics/admin-auth";
+import { ADMIN_PASSWORD, ADMIN_TOKEN } from "@/lib/pediatrics/admin-auth";
 
 export async function POST(request: Request) {
   try {
-    const { username, password } = await request.json();
+    const { password } = await request.json();
     
-    if (username === "admin" && password === "admin123") {
+    if (password === ADMIN_PASSWORD) {
       const response = NextResponse.json({ success: true, token: ADMIN_TOKEN });
       response.cookies.set("pedia_admin_token", ADMIN_TOKEN, {
         httpOnly: true,

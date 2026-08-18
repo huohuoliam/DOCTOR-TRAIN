@@ -101,7 +101,8 @@ const DEPTS: DeptCard[] = [
     icon: "🥗",
     color: "#F6FFED",
     desc: "消化科常见疾病\n问诊训练",
-    type: "todo",
+    type: "external",
+    url: "/gastroenterology",
   },
 ];
 

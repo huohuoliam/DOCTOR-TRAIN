@@ -1,0 +1,20 @@
+[
+  {
+    "id": "rec_msy1540j_mvbt2r",
+    "createdAt": "2026-08-18T02:14:43.603Z",
+    "finishedAt": "2026-08-18T02:14:43.603Z",
+    "doctorName": "测试",
+    "caseId": "case-constipation",
+    "caseTitle": "测试",
+    "patientName": "",
+    "disease": "",
+    "ageGender": "",
+    "specialty": "digestive",
+    "totalScore": 80,
+    "completedSteps": [],
+    "missedSteps": [],
+    "deductions": [],
+    "bubbles": [],
+    "evaluationStatus": "pending"
+  }
+]

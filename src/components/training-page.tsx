@@ -123,9 +123,7 @@ export function TrainingPage({ onDeptSelect }: TrainingPageProps) {
       onDeptSelect(dept.name, dept.key);
     }
     // todo 类型不处理
-  };
-
-  return (
+  };  return (
     <div className="bg-white rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] p-6 md:p-8">
       {/* 标题区 */}
       <div className="flex items-center gap-3 mb-2">

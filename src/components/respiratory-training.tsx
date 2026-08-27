@@ -650,7 +650,7 @@ export default function RespiratoryTraining({
   // ====== HOME VIEW ======
   if (view === "home") {
     return (
-      <div className="min-h-screen bg-[#F8FAFC]">
+      <div className="min-h-screen bg-gradient-to-b from-[#F0F9F5] to-[#F8FAFC] animate-fade-in-up">
         {/* Header */}
         <header className="bg-white border-b border-slate-200 fixed top-14 sm:top-16 left-0 right-0 z-30">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

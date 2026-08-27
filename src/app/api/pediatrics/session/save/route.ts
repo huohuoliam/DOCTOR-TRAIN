@@ -7,11 +7,9 @@ export async function POST(req: NextRequest) {
     const session: PediaSession = {
       id: body.sessionId || body.id || `sess_${Date.now()}`,
       doctorName: body.doctorName || "未知医生",
-      doctorId: body.doctorId,
+      doctorTag: body.doctorTag,
       caseId: body.caseId || "",
       caseName: body.caseName || "",
-      age: body.age || "",
-      gender: body.gender || "",
       totalTime: body.totalTime || 0,
       finalScore: body.finalScore ?? 0,
       inquiryScore: body.inquiryScore ?? 0,
@@ -32,7 +30,7 @@ export async function POST(req: NextRequest) {
       messages: body.messages || [],
       createdAt: Date.now(),
     };
-    addSession(session);
+    await addSession(session);
     return NextResponse.json({ success: true, sessionId: session.id });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

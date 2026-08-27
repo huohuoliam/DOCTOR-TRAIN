@@ -10,6 +10,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "未授权" }, { status: 401 });
   }
 
-  const stats = getStats();
-  return NextResponse.json({ success: true, data: stats });
+  try {
+    const stats = await getStats();
+    return NextResponse.json({ success: true, data: stats });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[pediatrics/admin/stats] 查询失败:", message);
+    return NextResponse.json(
+      { error: message },
+      { status: 500 }
+    );
+  }
 }

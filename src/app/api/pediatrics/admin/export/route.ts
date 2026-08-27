@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/pediatrics/admin-auth";
-import { getSessions } from "@/lib/pediatrics/session-store";
-
-
+import { getAllSessionsForExport } from "@/lib/pediatrics/session-store";
 
 export async function GET(req: NextRequest) {
   
@@ -10,12 +8,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "未授权" }, { status: 401 });
   }
 
-  const sessions = getSessions();
+  try {
+    const sessions = await getAllSessionsForExport();
   const headers = [
     "医生姓名",
     "病例名称",
-    "年龄",
-    "性别",
     "总分",
     "问诊分",
     "体检分",
@@ -26,8 +23,6 @@ export async function GET(req: NextRequest) {
   const rows = sessions.map((s) => [
     s.doctorName,
     s.caseName,
-    s.age,
-    s.gender,
     s.finalScore,
     s.inquiryScore,
     s.examScore,
@@ -43,4 +38,12 @@ export async function GET(req: NextRequest) {
       "Content-Disposition": "attachment; filename=pediatrics-sessions.csv",
     },
   });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[pediatrics/admin/export] 导出失败:", message);
+    return NextResponse.json(
+      { error: message },
+      { status: 500 }
+    );
+  }
 }

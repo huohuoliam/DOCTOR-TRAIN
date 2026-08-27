@@ -11,7 +11,7 @@ export async function GET(
   }
 
   const { id } = await params;
-  const session = getSessionById(id);
+  const session = await getSessionById(id);
 
   if (!session) {
     return NextResponse.json({ error: "session not found" }, { status: 404 });

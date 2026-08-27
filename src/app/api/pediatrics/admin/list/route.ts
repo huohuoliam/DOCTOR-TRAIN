@@ -12,24 +12,35 @@ export async function GET(req: NextRequest) {
   const size = parseInt(searchParams.get("size") || "20", 10);
   const caseId = searchParams.get("caseId") || "";
 
-  let sessions = getSessions();
-  if (caseId) {
-    sessions = sessions.filter((s) => s.caseId === caseId);
+  try {
+    const result = await getSessions(page, size * 5); // 多取一些，过滤后再分页
+
+    let sessions = result.rows;
+    if (caseId) {
+      sessions = sessions.filter((s) => s.caseId === caseId);
+    }
+
+    const total = sessions.length;
+    const start = (page - 1) * size;
+    const rows = sessions.slice(start, start + size).map((s) => ({
+      id: s.id,
+      case_name: s.caseName,
+      doctor_tag: s.doctorName,
+      final_score: s.finalScore,
+      inquiry_score: s.inquiryScore,
+      exam_score: s.examScore,
+      diagnosis_score: s.diagnosisScore,
+      duration_sec: s.totalTime,
+      ended_at: new Date(s.createdAt + s.totalTime * 1000).toISOString(),
+    }));
+
+    return NextResponse.json({ rows, total, page, size });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[pediatrics/admin/list] 查询失败:", message);
+    return NextResponse.json(
+      { error: message },
+      { status: 500 }
+    );
   }
-
-  const total = sessions.length;
-  const start = (page - 1) * size;
-  const rows = sessions.slice(start, start + size).map((s) => ({
-    id: s.id,
-    case_name: s.caseName,
-    doctor_tag: s.doctorName,
-    final_score: s.finalScore,
-    inquiry_score: s.inquiryScore,
-    exam_score: s.examScore,
-    diagnosis_score: s.diagnosisScore,
-    duration_sec: s.totalTime,
-    ended_at: new Date(s.createdAt + s.totalTime * 1000).toISOString(),
-  }));
-
-  return NextResponse.json({ rows, total, page, size });
 }

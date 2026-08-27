@@ -150,7 +150,7 @@ export function TrainingPage({ onDeptSelect }: TrainingPageProps) {
           <button
             key={dept.key}
             onClick={() => handleCardClick(dept)}
-            className={`group relative bg-white rounded-xl p-5 border border-[#eeeeee] transition-all duration-150 hover:shadow-[0_4px_12px_rgba(55,176,146,0.12)] hover:-translate-y-0.5 text-center ${
+            className={`group relative bg-white rounded-xl p-5 border border-[#eeeeee] transition-all duration-150 hover:shadow-[0_4px_12px_rgba(55,176,146,0.12)] hover:-translate-y-0.5 active:scale-[0.97] text-center ${
               dept.type === "todo" ? "opacity-60 cursor-not-allowed" : "cursor-pointer"
             }`}
             disabled={dept.type === "todo"}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import React, { useCallback, useRef, useState, Component } from "react";
 import { TopNav } from "@/components/top-nav";
 import { TrainingPage } from "@/components/training-page";
 import { QuickStartPage } from "@/components/quickstart-page";
@@ -32,6 +32,7 @@ export default function Home() {
   // 聊天记录缓存：key = "deptKey-caseIndex"
   const [chatHistory, setChatHistory] = useState<ChatHistoryMap>({});
   const [showAdmin, setShowAdmin] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   // 锚点引用
   const trainingRef = useRef<HTMLDivElement>(null);
@@ -66,10 +67,14 @@ export default function Home() {
 
   // 点击科室
   const handleDeptSelect = (deptName: string, deptKey: string) => {
+    console.log("[handleDeptSelect]", deptName, deptKey);
+    setIsTransitioning(true);
     setCurrentDept(deptName);
     setCurrentDeptKey(deptKey);
     setViewMode("case");
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    // 300ms 后清除过渡状态
+    setTimeout(() => setIsTransitioning(false), 300);
   };
 
   // 保存聊天记录到父组件
@@ -116,14 +121,24 @@ export default function Home() {
     const sharedTrainingDepts = ["respiratory", "ent", "ophthalmology", "infectious", "gynecology2", "andrology"];
     if (viewMode === "case" && sharedTrainingDepts.includes(currentDeptKey)) {
       const deptData = currentDeptKey === "gynecology2" ? gyn2Departments : undefined;
-      return (
-        <RespiratoryTraining
-          onBack={handleBackToList}
-          initialDeptId={currentDeptKey}
-          singleMode
-          deptData={deptData}
-        />
-      );
+      try {
+        const component = (
+          <RespiratoryTraining
+            onBack={handleBackToList}
+            initialDeptId={currentDeptKey}
+            singleMode
+            deptData={deptData}
+          />
+        );
+        return component;
+      } catch (err) {
+        console.error("RespiratoryTraining render error:", err);
+        return (
+          <div className="max-w-2xl mx-auto p-8 text-center">
+            <p className="text-red-500">组件加载失败，请刷新重试</p>
+          </div>
+        );
+      }
     }
 
     if (viewMode === "chat" && currentCase) {
@@ -221,6 +236,15 @@ export default function Home() {
         renderMainPage()
       ) : (
         <main className="pt-14 sm:pt-16 pb-12">{renderSubPage()}</main>
+      )}
+      {/* 过渡加载遮罩 */}
+      {isTransitioning && (
+        <div className="fixed inset-0 bg-white/80 flex items-center justify-center z-[100] backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-8 h-8 border-2 border-[#37B092] border-t-transparent rounded-full animate-spin" />
+            <p className="text-sm text-[#666]">加载中...</p>
+          </div>
+        </div>
       )}
       {showAdmin && <AdminPanel onClose={() => setShowAdmin(false)} />}
     </div>

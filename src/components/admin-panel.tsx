@@ -165,19 +165,17 @@ const MOCK_RECORDS: TrainingRecord[] = [
   },
 ];
 
-export function saveTrainingRecord(record: Omit<TrainingRecord, "id" | "completedAt">) {
+export async function saveTrainingRecord(record: Omit<TrainingRecord, "id" | "completedAt">) {
   if (typeof window === "undefined") return;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const records: TrainingRecord[] = raw ? JSON.parse(raw) : [];
-    const newRecord: TrainingRecord = {
-      ...record,
-      id: `r_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      completedAt: Date.now(),
-    };
-    records.unshift(newRecord);
-    // 最多保留 500 条
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records.slice(0, 500)));
+    const res = await fetch("/api/training-records", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(record),
+    });
+    if (!res.ok) {
+      console.error("保存训练记录失败:", await res.text());
+    }
   } catch (e) {
     console.error("保存训练记录失败", e);
   }
@@ -314,9 +312,26 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
   const [activeDropdown, setActiveDropdown] = useState<"dept" | "review" | "doctor" | null>(null);
   const [selectedRecord, setSelectedRecord] = useState<TrainingRecord | null>(null);
 
+  const [loading, setLoading] = useState(false);
+
+  const fetchRecords = async () => {
+    try {
+      const token = localStorage.getItem("training_admin_token");
+      const res = await fetch("/api/training-records/admin/list?page=1&size=9999", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success) {
+        setRecords(data.rows || []);
+      }
+    } catch (e) {
+      console.error("加载记录失败:", e);
+    }
+  };
+
   useEffect(() => {
     if (isLoggedIn) {
-      setRecords(loadRecords());
+      fetchRecords();
     }
   }, [isLoggedIn]);
 
@@ -394,29 +409,63 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     }
   }, [filteredRecords]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === ADMIN_PASSWORD) {
-      setIsLoggedIn(true);
-      setErrorMsg("");
-    } else {
-      setErrorMsg("密码错误，请重试");
+    try {
+      const res = await fetch("/api/training-records/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setIsLoggedIn(true);
+        setPassword("");
+        setErrorMsg("");
+        localStorage.setItem("training_admin_token", data.token);
+      } else {
+        setErrorMsg(data.error || "密码错误，请重试");
+      }
+    } catch (err) {
+      setErrorMsg("登录失败，请重试");
     }
   };
 
-  const handleDeleteRecord = (id: string) => {
+  const handleDeleteRecord = async (id: string) => {
     if (!confirm("确定要删除这条记录吗？")) return;
-    const newRecords = records.filter((r) => r.id !== id);
-    setRecords(newRecords);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newRecords));
+    try {
+      const res = await fetch(`/api/training-records/admin/${id}`, {
+        method: "DELETE",
+        headers: { "X-Admin-Token": password },
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert("删除失败：" + (err.error || "未知错误"));
+        return;
+      }
+      setRecords(records.filter((r) => r.id !== id));
+    } catch (e) {
+      alert("删除失败：" + (e as Error).message);
+    }
   };
 
   const handleExport = () => {
-    if (filteredRecords.length === 0) {
-      alert("没有可导出的记录");
-      return;
-    }
-    exportToCSV(filteredRecords);
+    const token = password;
+    const url = `/api/training-records/admin/export?department=${encodeURIComponent(deptFilter)}&doctor=${encodeURIComponent(doctorFilter)}&status=${encodeURIComponent(reviewFilter)}`;
+    fetch(url, { headers: { "X-Admin-Token": token } })
+      .then((res) => {
+        if (!res.ok) throw new Error("导出失败");
+        return res.blob();
+      })
+      .then((blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `training_records_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+      })
+      .catch((e) => alert("导出失败：" + e.message));
   };
 
   // 登录页

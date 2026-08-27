@@ -1,21 +1,16 @@
 /**
- * 训练记录持久化：会话结束时把整份数据写入 JSON 文件（生产环境写 /tmp，开发环境写 public 目录之外的 workspace 路径）。
- * 用于管理后台的列表展示与导出。
+ * 训练记录持久化：Supabase dept_sessions 表（department = "gastroenterology"）
+ * 核心字段映射到表列，扩展数据存入 data JSONB 字段。
  */
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
+import { getSupabaseClient } from "@/storage/database/supabase-client";
 
-const DEFAULT_DIR = process.env.COZE_PROJECT_ENV === 'PROD'
-  ? '/tmp'
-  : path.join(process.cwd(), '.records');
-
-const FILE_PATH = path.join(DEFAULT_DIR, 'consult-records.json');
+const DEPT = "gastroenterology";
 
 export type ConsultBubbleRecord = {
   role: 'doctor' | 'patient' | 'system' | 'violation' | 'report' | 'hint';
   content: string;
   timestamp?: string;
-  createdAt: string; // ISO
+  createdAt: string;
 };
 
 export type DeductionRecord = {
@@ -52,47 +47,108 @@ export type TrainingRecord = {
   evaluation?: { comment: string; summary: string; result: 'pass' | 'fail' };
 };
 
-async function ensureFile(): Promise<void> {
-  await fs.mkdir(DEFAULT_DIR, { recursive: true });
-  try {
-    await fs.access(FILE_PATH);
-  } catch {
-    await fs.writeFile(FILE_PATH, '[]', 'utf8');
-  }
+function rowToRecord(row: any): TrainingRecord {
+  const d = row.data || {};
+  return {
+    id: row.session_id,
+    createdAt: row.created_at,
+    finishedAt: d.finishedAt || row.updated_at || row.created_at,
+    doctorName: row.doctor_name || '',
+    caseId: row.case_id || '',
+    caseTitle: row.case_name || '',
+    patientName: d.patientName || '',
+    disease: d.disease || '',
+    ageGender: d.ageGender || '',
+    processScore: d.processScore,
+    qualityScore: d.qualityScore,
+    totalScore: row.score ?? d.totalScore,
+    vetoTriggered: d.vetoTriggered,
+    processLevel: d.processLevel,
+    qualityLevel: d.qualityLevel,
+    completedSteps: d.completedSteps || [],
+    missedSteps: d.missedSteps || [],
+    deductions: d.deductions || [],
+    bubbles: d.bubbles || [],
+    report: d.report,
+    specialty: d.specialty || 'digestive',
+    evaluationStatus: d.evaluationStatus || 'pending',
+    evaluation: d.evaluation,
+  };
+}
+
+function recordToRowData(record: TrainingRecord) {
+  return {
+    department: DEPT,
+    session_id: record.id,
+    doctor_name: record.doctorName,
+    case_id: record.caseId,
+    case_name: record.caseTitle,
+    status: 'completed' as const,
+    score: record.totalScore ?? null,
+    data: {
+      finishedAt: record.finishedAt,
+      patientName: record.patientName,
+      disease: record.disease,
+      ageGender: record.ageGender,
+      processScore: record.processScore,
+      qualityScore: record.qualityScore,
+      vetoTriggered: record.vetoTriggered,
+      processLevel: record.processLevel,
+      qualityLevel: record.qualityLevel,
+      completedSteps: record.completedSteps,
+      missedSteps: record.missedSteps,
+      deductions: record.deductions,
+      bubbles: record.bubbles,
+      report: record.report,
+      specialty: record.specialty,
+      evaluationStatus: record.evaluationStatus,
+      evaluation: record.evaluation,
+    },
+  };
 }
 
 export async function loadRecords(): Promise<TrainingRecord[]> {
-  await ensureFile();
-  const raw = await fs.readFile(FILE_PATH, 'utf8');
-  try {
-    return JSON.parse(raw) as TrainingRecord[];
-  } catch {
-    return [];
-  }
+  const client = getSupabaseClient();
+  const { data } = await client
+    .from("dept_sessions")
+    .select("*")
+    .eq("department", DEPT)
+    .order("created_at", { ascending: false });
+  return (data || []).map((row: any) => rowToRecord(row));
 }
 
 export async function appendRecord(record: TrainingRecord): Promise<void> {
-  await ensureFile();
-  const list = await loadRecords();
-  list.push(record);
-  await fs.writeFile(FILE_PATH, JSON.stringify(list, null, 2), 'utf8');
+  const client = getSupabaseClient();
+  const rowData = recordToRowData(record);
+  await client.from("dept_sessions").insert(rowData);
 }
 
 export async function clearRecords(): Promise<void> {
-  await ensureFile();
-  await fs.writeFile(FILE_PATH, '[]', 'utf8');
+  const client = getSupabaseClient();
+  await client.from("dept_sessions").delete().eq("department", DEPT);
 }
 
 export async function updateRecord(
   id: string,
   updates: Partial<Pick<TrainingRecord, 'evaluationStatus' | 'evaluation'>>,
 ): Promise<void> {
-  await ensureFile();
-  const list = await loadRecords();
-  const idx = list.findIndex((r) => r.id === id);
-  if (idx === -1) throw new Error('记录不存在');
-  list[idx] = { ...list[idx], ...updates };
-  await fs.writeFile(FILE_PATH, JSON.stringify(list, null, 2), 'utf8');
+  const client = getSupabaseClient();
+  const { data: row } = await client
+    .from("dept_sessions")
+    .select("*")
+    .eq("department", DEPT)
+    .eq("session_id", id)
+    .single();
+  if (!row) throw new Error('记录不存在');
+  const existingData = row.data || {};
+  const newData = { ...existingData };
+  if (updates.evaluationStatus !== undefined) newData.evaluationStatus = updates.evaluationStatus;
+  if (updates.evaluation !== undefined) newData.evaluation = updates.evaluation;
+  await client
+    .from("dept_sessions")
+    .update({ data: newData, updated_at: new Date().toISOString() })
+    .eq("department", DEPT)
+    .eq("session_id", id);
 }
 
 export function toCsv(records: TrainingRecord[]): string {

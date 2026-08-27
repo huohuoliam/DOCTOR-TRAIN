@@ -113,6 +113,43 @@ src/
 
 ## 后端 API
 
+### 数据持久化（Supabase）
+所有科室训练数据统一持久化到 Supabase Postgres，**换浏览器/跨设备共享**。
+
+三张核心表：
+1. **training_records** — 通用训练记录（妇科、呼吸内科、耳鼻喉、眼科、感染科、男科）
+2. **pedia_training_sessions** — 儿科院训练会话
+3. **dept_sessions** — 通用科室会话表（皮肤科2、消化内科等），用 `department` 字段区分科室，扩展数据存 `data` JSONB
+
+### 通用训练记录 API
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/api/training-records` | 保存训练记录 |
+| GET | `/api/training-records?id=xxx` | 单条记录详情 |
+| DELETE | `/api/training-records/:id` | 删除记录 |
+| PUT | `/api/training-records/:id/evaluate` | 评估记录 |
+| POST | `/api/training-records/admin/login` | 管理后台登录 |
+| GET | `/api/training-records/admin/list` | 管理列表（X-Admin-Token 鉴权） |
+| GET | `/api/training-records/admin/stats` | 管理统计 |
+| GET | `/api/training-records/admin/export` | 导出 CSV |
+
+### 皮肤科2 API (`/api/dermatology2/data/*`)
+- `POST sessions` — 创建会话
+- `GET sessions` — 会话列表（分页）
+- `GET session-detail?id=xxx` — 会话详情（含消息）
+- `GET/POST messages` — 消息列表/添加
+- `POST evaluations` — 保存评估
+- `GET stats` — 统计数据
+
+### 消化内科 API (`/api/gastroenterology/`)
+- `POST records` — 保存训练记录
+- `GET records` — 管理列表（需 admin cookie 鉴权）
+- `PUT records/evaluate` — 评估记录
+- `GET records/export` — 导出 CSV/JSON
+- `POST consult` — 问诊对话引擎（流式不流式都有）
+- `admin/login` / `admin/logout` / `admin/session` — 管理后台鉴权
+
 ### POST /api/training/chat
 - **功能**：训练仓流式对话（代理扣子 Bot OpenAPI）
 - **参数**：`messages`, `userId`, `dept`(科室key), `caseIndex`(病例索引)

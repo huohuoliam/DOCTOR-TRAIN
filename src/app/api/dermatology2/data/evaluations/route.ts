@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
       suggestions?: unknown;
     };
 
-    const ev = dermStore.addEvaluation({
+    const ev = await dermStore.addEvaluation({
       session_id,
       score,
       breakdown,
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     });
 
     // 同步更新会话
-    dermStore.updateSession(session_id, {
+    await dermStore.updateSession(session_id, {
       status: "completed",
       total_score: score,
       end_time: ev.created_at,
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const ev = dermStore.getEvaluationBySession(sessionId);
+    const ev = await dermStore.getEvaluationBySession(sessionId);
     return NextResponse.json({ success: true, data: ev || null });
   } catch (err) {
     const message = err instanceof Error ? err.message : "查询评估失败";

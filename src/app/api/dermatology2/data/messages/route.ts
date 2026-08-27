@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const data = dermStore.addMessage({
+    const data = await dermStore.addMessage({
       session_id,
       role,
       content,
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const data = dermStore.getMessages(sessionId);
+    const data = await dermStore.getMessages(sessionId);
     return NextResponse.json({ success: true, data });
   } catch (err) {
     const message = err instanceof Error ? err.message : "查询消息失败";

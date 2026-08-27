@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
       start_time?: string;
     };
 
-    const data = dermStore.createSession({
+    const data = await dermStore.createSession({
       doctor_name,
       case_type,
       start_time: start_time || new Date().toISOString(),
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get("page") || "1", 10);
     const pageSize = parseInt(searchParams.get("page_size") || "50", 10);
 
-    const { data, total } = dermStore.listSessions({
+    const { data, total } = await dermStore.listSessions({
       case_type: caseType,
       status,
       sort_by: sortBy,
@@ -44,8 +44,8 @@ export async function GET(request: NextRequest) {
     });
 
     // 补全评估信息
-    const enriched = data.map((s) => {
-      const ev = dermStore.getEvaluationBySession(s.id);
+    const enriched = await Promise.all(data.map(async (s) => {
+      const ev = await dermStore.getEvaluationBySession(s.id);
       if (ev) {
         return {
           ...s,
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
         };
       }
       return s;
-    });
+    }));
 
     return NextResponse.json({
       success: true,
@@ -82,7 +82,7 @@ export async function PATCH(request: NextRequest) {
       total_score?: number;
     };
 
-    const updated = dermStore.updateSession(id, updates as Partial<DermSession>);
+    const updated = await dermStore.updateSession(id, updates as Partial<DermSession>);
     if (!updated) {
       return NextResponse.json(
         { error: "会话不存在" },

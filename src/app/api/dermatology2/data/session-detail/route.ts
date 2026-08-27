@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
-    const data = dermStore.getSessionDetail(id);
+    const data = await dermStore.getSessionDetail(id);
     return NextResponse.json({ success: true, data });
   } catch (err) {
     const message = err instanceof Error ? err.message : "获取会话详情失败";

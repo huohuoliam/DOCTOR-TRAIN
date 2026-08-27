@@ -318,11 +318,11 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     try {
       const token = localStorage.getItem("training_admin_token");
       const res = await fetch("/api/training-records/admin/list?page=1&size=9999", {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { "X-Admin-Token": token || "" },
       });
       const data = await res.json();
       if (data.success) {
-        setRecords(data.rows || []);
+        setRecords((data.data?.rows || []) as TrainingRecord[]);
       }
     } catch (e) {
       console.error("加载记录失败:", e);
@@ -434,9 +434,10 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
   const handleDeleteRecord = async (id: string) => {
     if (!confirm("确定要删除这条记录吗？")) return;
     try {
+      const token = localStorage.getItem("training_admin_token");
       const res = await fetch(`/api/training-records/admin/${id}`, {
         method: "DELETE",
-        headers: { "X-Admin-Token": password },
+        headers: { "X-Admin-Token": token || "" },
       });
       if (!res.ok) {
         const err = await res.json();
@@ -450,7 +451,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
   };
 
   const handleExport = () => {
-    const token = password;
+    const token = localStorage.getItem("training_admin_token") || "";
     const url = `/api/training-records/admin/export?department=${encodeURIComponent(deptFilter)}&doctor=${encodeURIComponent(doctorFilter)}&status=${encodeURIComponent(reviewFilter)}`;
     fetch(url, { headers: { "X-Admin-Token": token } })
       .then((res) => {
